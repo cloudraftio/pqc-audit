@@ -1,5 +1,5 @@
-// Package report renders scan results as a terminal table, JSON, SARIF or
-// Markdown.
+// Package report renders scan results as a terminal table, JSON, SARIF,
+// Markdown or a self-contained HTML page.
 package report
 
 import (
@@ -13,7 +13,7 @@ import (
 )
 
 // Formats lists the supported output formats.
-var Formats = []string{"table", "json", "sarif", "markdown"}
+var Formats = []string{"table", "json", "sarif", "markdown", "html"}
 
 // PolicyInfo identifies the policy the findings came from.
 type PolicyInfo struct {
@@ -34,6 +34,7 @@ type InventoryItem struct {
 type RuleInfo struct {
 	ID        string
 	Title     string
+	Summary   string // plain-language explanation (HTML report)
 	Severity  model.Severity
 	Rationale string
 	Help      string
@@ -106,6 +107,8 @@ func Write(w io.Writer, format string, r Result) error {
 		return writeSARIF(w, r)
 	case "markdown", "md":
 		return writeMarkdown(w, r)
+	case "html":
+		return writeHTML(w, r)
 	}
 	return fmt.Errorf("unknown format %q (want one of %v)", format, Formats)
 }

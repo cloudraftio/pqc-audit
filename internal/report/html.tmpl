@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pqcaudit {{.ToolVersion}}">
+<title>Post-quantum cryptography audit</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1b1f24; --muted: #5b6470; --border: #e2e5ea; --code-bg: #f0f2f5;
+  --accent: #5b3fd9;
+  --critical: #c62828; --critical-bg: #fdecea;
+  --high: #d9480f; --high-bg: #fff1e6;
+  --medium: #a86400; --medium-bg: #fff8e1;
+  --low: #1c64b8; --low-bg: #e8f1fc;
+  --info: #2e7d4f; --info-bg: #e7f5ec;
+  --ok: #2e7d4f; --ok-bg: #e7f5ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --surface: #1a1e24; --text: #e6e8eb; --muted: #9aa3ad; --border: #2c323a; --code-bg: #242a32;
+    --accent: #a28bff;
+    --critical: #ff7b72; --critical-bg: #3a1d1d;
+    --high: #ffa657; --high-bg: #3a2614;
+    --medium: #e3b341; --medium-bg: #33290f;
+    --low: #79b8ff; --low-bg: #142739;
+    --info: #56d364; --info-bg: #12301c;
+    --ok: #56d364; --ok-bg: #12301c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+h3 { font-size: 1.1rem; margin: 0; }
+h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 6px; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; margin-bottom: 20px; }
+dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0 0; font-size: .925rem; }
+dl.meta dt { color: var(--muted); }
+dl.meta dd { margin: 0; overflow-wrap: anywhere; }
+.verdict { border-left: 6px solid var(--v); background: var(--vbg); }
+.verdict h2 { border: 0; margin: 0 0 4px; padding: 0; color: var(--v); font-size: 1.5rem; }
+.verdict p { margin: 0; font-size: 1.05rem; }
+.tone-critical { --v: var(--critical); --vbg: var(--critical-bg); }
+.tone-high { --v: var(--high); --vbg: var(--high-bg); }
+.tone-medium { --v: var(--medium); --vbg: var(--medium-bg); }
+.tone-ok { --v: var(--ok); --vbg: var(--ok-bg); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.sev-card { border-top: 4px solid var(--c); padding: 16px; }
+.sev-card .count { font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--c); }
+.sev-card .name { font-weight: 600; margin: 6px 0 4px; }
+.sev-card p { font-size: .85rem; color: var(--muted); margin: 0; }
+.sev-card.zero .count { color: var(--muted); }
+.sev-critical { --c: var(--critical); --cbg: var(--critical-bg); }
+.sev-high { --c: var(--high); --cbg: var(--high-bg); }
+.sev-medium { --c: var(--medium); --cbg: var(--medium-bg); }
+.sev-low { --c: var(--low); --cbg: var(--low-bg); }
+.sev-info { --c: var(--info); --cbg: var(--info-bg); }
+.badge { display: inline-block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; color: var(--c); background: var(--cbg); border: 1px solid var(--c); white-space: nowrap; }
+.pill { display: inline-block; font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); white-space: nowrap; }
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 170px 1fr 48px; gap: 12px; align-items: center; }
+.bar-track { height: 12px; background: var(--code-bg); border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; background: var(--accent); }
+.q-broken .bar-fill { background: var(--critical); }
+.q-weak .bar-fill { background: var(--high); }
+.q-quantum-vulnerable .bar-fill { background: var(--medium); }
+.q-hybrid .bar-fill, .q-quantum-safe .bar-fill { background: var(--ok); }
+.q-neutral .bar-fill { background: var(--low); }
+.bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+nav.toc ol { margin: 0; padding-left: 20px; }
+nav.toc li { margin: 2px 0; }
+.finding { margin-top: 16px; border-left: 5px solid var(--c); }
+.finding-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.finding-head .rule { color: var(--muted); font-size: .85rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.plain { font-size: 1.02rem; margin-top: 12px; }
+.fix { background: var(--ok-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.fix ul { margin: 0; padding-left: 20px; }
+.fix li { margin: 4px 0; }
+.fix .ctx { font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+td.loc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; overflow-wrap: anywhere; }
+td.loc div + div { margin-top: 2px; }
+details { margin-top: 12px; }
+details > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+details[open] > summary { margin-bottom: 8px; }
+.refs { margin: 0; padding-left: 20px; font-size: .875rem; }
+.glossary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; }
+.notice { background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; padding: 12px 14px; font-size: .9rem; color: var(--muted); }
+.brand { margin-top: 48px; border-left: 5px solid var(--accent); }
+.brand-name { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; }
+.brand-name a { text-decoration: none; }
+footer { margin-top: 24px; font-size: .85rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .bar-row { grid-template-columns: 1fr 48px; }
+  .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  dl.meta, .glossary { grid-template-columns: 1fr; }
+  dl.meta dd, .glossary dd { margin-bottom: 6px; }
+}
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  .card { break-inside: avoid; border-color: #ccc; }
+  .finding { break-inside: auto; }
+  nav.toc { display: none; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div>
+    <h1>Post-quantum cryptography audit</h1>
+    <div class="muted">How ready the scanned systems are for the move to quantum-resistant cryptography</div>
+  </div>
+</header>
+
+<section class="card verdict tone-{{.Tone}}" aria-labelledby="verdict">
+  <h2 id="verdict">{{.Headline}}</h2>
+  <p>{{.Lead}}</p>
+</section>
+
+<div class="cards" role="list" aria-label="Findings by severity">
+{{- range .Cards}}
+  <div class="card sev-card sev-{{.Severity}}{{if eq .Count 0}} zero{{end}}" role="listitem">
+    <div class="count">{{.Count}}</div>
+    <div class="name">{{.Label}} <span class="badge">{{.Severity}}</span></div>
+    <p>{{.Meaning}}</p>
+  </div>
+{{- end}}
+</div>
+
+<section class="card" style="margin-top:16px">
+  <dl class="meta">
+    {{- if .GeneratedText}}<dt>Generated</dt><dd>{{.GeneratedText}}</dd>{{end}}
+    <dt>Scanned</dt><dd>{{range $i, $t := .Targets}}{{if $i}}, {{end}}<code>{{$t}}</code>{{else}}–{{end}}</dd>
+    <dt>Assets found</dt><dd>{{.Summary.Assets}} cryptographic items (certificates, keys, algorithms, protocols, libraries)</dd>
+    <dt>Policy</dt><dd><code>{{.Policy.Profile}}</code>{{if .Policy.Verified}}, standards last verified {{.Policy.Verified}}{{end}}</dd>
+    {{- if .Policy.DisallowAfter}}<dt>NIST deadlines</dt><dd>Quantum-vulnerable public-key cryptography is deprecated after {{.Policy.DeprecateAfter}} and disallowed after {{.Policy.DisallowAfter}} (NIST IR 8547).</dd>{{end}}
+    <dt>Tool</dt><dd>pqcaudit {{.ToolVersion}}</dd>
+  </dl>
+</section>
+
+<h2 id="background">What this report is about</h2>
+<div class="card">
+  <p>Most of today's encryption and digital signatures rely on maths problems that ordinary computers cannot solve. A sufficiently large <strong>quantum computer</strong> could solve some of them, which would break much of the cryptography that protects websites, VPNs, SSH logins and stored data.</p>
+  <p>Attackers can already <strong>record encrypted traffic today and decrypt it later</strong> once such a computer exists. For this reason NIST has published new <strong>post-quantum</strong> standards (ML-KEM, ML-DSA, SLH-DSA) and set deadlines for retiring vulnerable cryptography.</p>
+  <p class="muted small" style="margin:0">This report lists the cryptography that was found, explains the risk in plain language, and gives a suggested fix for each issue. The technical detail under each finding is meant for the engineers who will make the change.</p>
+</div>
+
+{{- if .Bars}}
+<h2 id="inventory-overview">Where the cryptography stands</h2>
+<div class="card">
+  <div class="bars">
+  {{- range .Bars}}
+    <div class="bar-row q-{{.Status}}">
+      <div><strong>{{.Status}}</strong></div>
+      <div class="bar-track" title="{{.Meaning}}"><div class="bar-fill" style="width: {{.Percent}}%"></div></div>
+      <div class="n">{{.Count}}</div>
+    </div>
+  {{- end}}
+  </div>
+  <p class="muted small" style="margin:12px 0 0">Number of inventoried items in each category. The glossary at the end explains each label.</p>
+</div>
+{{- end}}
+
+<h2 id="findings">Findings and suggested fixes</h2>
+{{- if .Actionable}}
+<nav class="card toc" aria-label="Findings">
+  <ol>
+  {{- range .Actionable}}
+    <li class="sev-{{.Severity}}"><a href="#{{.Anchor}}">{{.Title}}</a> <span class="badge">{{.Severity}}</span> <span class="muted small">({{len .Assets}})</span></li>
+  {{- end}}
+  </ol>
+</nav>
+{{- else}}
+<div class="card"><p style="margin:0">No findings that need action.</p></div>
+{{- end}}
+
+{{- define "finding"}}
+<article class="card finding sev-{{.Severity}}" id="{{.Anchor}}">
+  <div class="finding-head">
+    <span class="badge">{{.Severity}} · {{.Label}}</span>
+    <h3>{{.Title}}</h3>
+    <span class="rule">{{.RuleID}}</span>
+  </div>
+  {{- if .Summary}}
+  <p class="plain">{{.Summary}}</p>
+  {{- end}}
+
+  <h4>Why it matters</h4>
+  <p>{{.Rationale}}</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix">
+  {{- if .Fixes}}
+    {{- if eq (len .Fixes) 1}}
+    {{- range .Fixes}}<p style="margin:0">{{.Text}}</p>{{end}}
+    {{- else}}
+    <ul>
+    {{- range .Fixes}}
+      <li><span class="ctx">{{.Contexts}}:</span> {{.Text}}</li>
+    {{- end}}
+    </ul>
+    {{- end}}
+  {{- else}}
+    <p style="margin:0">No specific fix is suggested for this finding. Review it with the team responsible for the affected system.</p>
+  {{- end}}
+  </div>
+
+  <h4>Affected items ({{len .Assets}})</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+    {{- range .Assets}}
+      <tr>
+        <td>{{.Name}}{{if .Extra}}<div class="muted small">{{.Extra}}</div>{{end}}</td>
+        <td class="loc">{{range .Locations}}<div>{{.}}</div>{{end}}{{if .More}}<div class="muted">+{{.More}} more</div>{{end}}</td>
+        <td><span class="pill">{{.Status}}</span></td>
+        <td><span class="pill">{{.NIST}}</span></td>
+        <td>{{.Confidence}}</td>
+      </tr>
+    {{- end}}
+    </tbody>
+  </table>
+  </div>
+
+  {{- if .References}}
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+    {{- range .References}}
+      <li>{{if .URL}}<a href="{{.URL}}" rel="noopener noreferrer">{{.Title}}</a>{{else}}{{.Title}}{{end}}</li>
+    {{- end}}
+    </ul>
+  </details>
+  {{- end}}
+</article>
+{{- end}}
+
+{{- range .Actionable}}{{template "finding" .}}{{end}}
+
+{{- if .Informational}}
+<h2 id="good">Already in good shape</h2>
+<p class="muted">These items already use post-quantum or hybrid protection, or need no action. They are listed for completeness.</p>
+{{- range .Informational}}{{template "finding" .}}{{end}}
+{{- end}}
+
+<h2 id="coverage">What was not covered</h2>
+<div class="card">
+  {{- if .Gaps}}
+  <p>These parts of the requested scan could not be checked:</p>
+  <ul>
+  {{- range .Gaps}}
+    <li><code>{{.Target}}</code>: {{.Message}}</li>
+  {{- end}}
+  </ul>
+  {{- else}}
+  <p>Every requested target was scanned.</p>
+  {{- end}}
+  <p class="muted small" style="margin:0">pqcaudit does not inspect compiled binaries, password-protected keystores, cloud KMS or HSM keys, or anything outside the targets listed above. Findings in source code come from text patterns and are low confidence.</p>
+</div>
+
+{{- if .Inventory}}
+<h2 id="inventory">Full inventory</h2>
+<details class="card">
+  <summary>Show all {{len .Inventory}} cryptographic items</summary>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Kind</th><th>Item</th><th>Quantum status</th><th>NIST status</th><th>Where</th></tr></thead>
+    <tbody>
+    {{- range .Inventory}}
+      <tr>
+        <td>{{.Kind}}</td>
+        <td>{{.Name}}</td>
+        <td><span class="pill">{{if .QuantumStatus}}{{.QuantumStatus}}{{else}}–{{end}}</span></td>
+        <td><span class="pill">{{if .NISTStatus}}{{.NISTStatus}}{{else}}–{{end}}</span></td>
+        <td class="loc">{{range $i, $l := .Locations}}{{if lt $i 3}}<div>{{$l.String}}</div>{{end}}{{end}}{{if gt (len .Locations) 3}}<div class="muted">+{{len .Locations}} total</div>{{end}}</td>
+      </tr>
+    {{- end}}
+    </tbody>
+  </table>
+  </div>
+</details>
+{{- end}}
+
+<h2 id="glossary">Glossary</h2>
+<div class="card">
+  <h4 style="margin-top:0">Severity</h4>
+  <dl class="glossary">
+  {{- range .Cards}}
+    <dt class="sev-{{.Severity}}"><span class="badge">{{.Severity}}</span></dt><dd><strong>{{.Label}}.</strong> {{.Meaning}}</dd>
+  {{- end}}
+  </dl>
+  <h4>Quantum status</h4>
+  <dl class="glossary">
+  {{- range .Glossary}}
+    <dt>{{.Status}}</dt><dd>{{.Meaning}}</dd>
+  {{- end}}
+  </dl>
+  <h4>NIST status</h4>
+  <dl class="glossary">
+    <dt>approved</dt><dd>Allowed by current NIST standards.</dd>
+    <dt>deprecated</dt><dd>Still allowed for now, but scheduled to be withdrawn.</dd>
+    <dt>disallowed</dt><dd>No longer allowed by NIST.</dd>
+    <dt>pending</dt><dd>Selected by NIST but not yet published as a standard.</dd>
+    <dt>not-approved</dt><dd>Not part of the NIST standards. It may still be secure.</dd>
+  </dl>
+  <h4>Confidence</h4>
+  <dl class="glossary">
+    <dt>high</dt><dd>Read directly from a certificate, key or live connection.</dd>
+    <dt>medium</dt><dd>Taken from a configuration file.</dd>
+    <dt>low</dt><dd>Matched by a text pattern in source code. It may not be in actual use.</dd>
+  </dl>
+</div>
+
+<section class="card brand" aria-labelledby="brought-by">
+  <h4 id="brought-by" style="margin-top:0">Brought to you by</h4>
+  <p class="brand-name"><a href="https://www.cloudraft.io" rel="noopener noreferrer">CloudRaft</a></p>
+  <p class="muted small" style="margin:0">pqcaudit is an open-source project by CloudRaft. Need help planning or carrying out your post-quantum migration? Visit <a href="https://www.cloudraft.io" rel="noopener noreferrer">www.cloudraft.io</a>.</p>
+</section>
+
+<footer>
+  <p>{{.Disclaimer}}</p>
+  <p>Generated by pqcaudit {{.ToolVersion}} · Source code, issues and documentation: <a href="https://github.com/cloudraftio/pqc-audit" rel="noopener noreferrer">github.com/cloudraftio/pqc-audit</a></p>
+</footer>
+</main>
+<script>
+// Expand collapsed sections when printing so nothing is left out of the PDF.
+window.addEventListener("beforeprint", function () {
+  document.querySelectorAll("details").forEach(function (d) { d.setAttribute("open", ""); });
+});
+</script>
+</body>
+</html>

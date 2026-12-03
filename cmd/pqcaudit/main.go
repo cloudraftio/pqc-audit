@@ -52,13 +52,7 @@ func (o *outputFlags) add(cmd *cobra.Command) {
 }
 
 func (o *outputFlags) validate() (threshold model.Severity, enabled bool, err error) {
-	ok := false
-	for _, f := range report.Formats {
-		if f == o.format {
-			ok = true
-		}
-	}
-	if !ok {
+	if !validFormat(o.format) {
 		return 0, false, fmt.Errorf("unknown --format %q (want one of %s)", o.format, strings.Join(report.Formats, ", "))
 	}
 	if strings.EqualFold(o.failOn, "none") {
@@ -86,14 +80,30 @@ func buildResult(pol *policy.Policy, assets []model.Asset, gaps []model.Gap, tar
 		c := pol.Classify(a)
 		r.Inventory = append(r.Inventory, report.InventoryItem{Asset: a, QuantumStatus: c.Status, NISTStatus: c.NIST})
 	}
+	r.Rules = ruleInfos(pol)
+	r.Summarize()
+	return r
+}
+
+// ruleInfos describes the policy's rules for the reporters.
+func ruleInfos(pol *policy.Policy) []report.RuleInfo {
+	var out []report.RuleInfo
 	for _, ru := range pol.Rules() {
-		r.Rules = append(r.Rules, report.RuleInfo{
-			ID: ru.ID, Title: ru.Title, Severity: ru.Severity,
+		out = append(out, report.RuleInfo{
+			ID: ru.ID, Title: ru.Title, Summary: strings.TrimSpace(ru.Summary), Severity: ru.Severity,
 			Rationale: strings.TrimSpace(ru.Rationale), Help: strings.TrimSpace(ru.Remediation.Default),
 		})
 	}
-	r.Summarize()
-	return r
+	return out
+}
+
+func validFormat(f string) bool {
+	for _, known := range report.Formats {
+		if f == known {
+			return true
+		}
+	}
+	return false
 }
 
 // emit writes the report and decides the exit code.
@@ -140,7 +150,7 @@ It is read-only and reports only what it scanned.`,
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.PersistentFlags().StringVar(&policyPath, "policy", "", "YAML overlay merged over the built-in policy")
-	root.AddCommand(newScanCmd(stdout, stderr, &policyPath), newEvaluateCmd(stdout, &policyPath), newPolicyCmd(stdout, &policyPath))
+	root.AddCommand(newScanCmd(stdout, stderr, &policyPath), newEvaluateCmd(stdout, &policyPath), newPolicyCmd(stdout, &policyPath), newReportCmd(stdout, &policyPath))
 	root.AddCommand(&cobra.Command{
 		Use: "version", Short: "Print the version", Args: cobra.NoArgs,
 		Run: func(*cobra.Command, []string) { fmt.Fprintln(stdout, "pqcaudit", version) },

@@ -232,3 +232,7 @@ pqcaudit does not inspect compiled binaries, password-protected keystores, cloud
 | library | Go toolchain 1.21 | – | – | 1 |
 | algorithm | KexAlgorithms sntrup761x25519-sha512 | hybrid | not-approved | 1 |
 | algorithm | Ciphers aes256-gcm@openssh.com | quantum-safe | approved | 1 |
+
+---
+
+Brought to you by [CloudRaft](https://www.cloudraft.io). Source code, issues and documentation: [github.com/cloudraftio/pqc-audit](https://github.com/cloudraftio/pqc-audit).

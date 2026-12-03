@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="pqcaudit 0.1.0-test">
+<title>Post-quantum cryptography audit</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1b1f24; --muted: #5b6470; --border: #e2e5ea; --code-bg: #f0f2f5;
+  --accent: #5b3fd9;
+  --critical: #c62828; --critical-bg: #fdecea;
+  --high: #d9480f; --high-bg: #fff1e6;
+  --medium: #a86400; --medium-bg: #fff8e1;
+  --low: #1c64b8; --low-bg: #e8f1fc;
+  --info: #2e7d4f; --info-bg: #e7f5ec;
+  --ok: #2e7d4f; --ok-bg: #e7f5ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --surface: #1a1e24; --text: #e6e8eb; --muted: #9aa3ad; --border: #2c323a; --code-bg: #242a32;
+    --accent: #a28bff;
+    --critical: #ff7b72; --critical-bg: #3a1d1d;
+    --high: #ffa657; --high-bg: #3a2614;
+    --medium: #e3b341; --medium-bg: #33290f;
+    --low: #79b8ff; --low-bg: #142739;
+    --info: #56d364; --info-bg: #12301c;
+    --ok: #56d364; --ok-bg: #12301c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+h3 { font-size: 1.1rem; margin: 0; }
+h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 6px; }
+p { margin: 0 0 10px; }
+a { color: var(--accent); }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: baseline; margin-bottom: 20px; }
+dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0 0; font-size: .925rem; }
+dl.meta dt { color: var(--muted); }
+dl.meta dd { margin: 0; overflow-wrap: anywhere; }
+.verdict { border-left: 6px solid var(--v); background: var(--vbg); }
+.verdict h2 { border: 0; margin: 0 0 4px; padding: 0; color: var(--v); font-size: 1.5rem; }
+.verdict p { margin: 0; font-size: 1.05rem; }
+.tone-critical { --v: var(--critical); --vbg: var(--critical-bg); }
+.tone-high { --v: var(--high); --vbg: var(--high-bg); }
+.tone-medium { --v: var(--medium); --vbg: var(--medium-bg); }
+.tone-ok { --v: var(--ok); --vbg: var(--ok-bg); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.sev-card { border-top: 4px solid var(--c); padding: 16px; }
+.sev-card .count { font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--c); }
+.sev-card .name { font-weight: 600; margin: 6px 0 4px; }
+.sev-card p { font-size: .85rem; color: var(--muted); margin: 0; }
+.sev-card.zero .count { color: var(--muted); }
+.sev-critical { --c: var(--critical); --cbg: var(--critical-bg); }
+.sev-high { --c: var(--high); --cbg: var(--high-bg); }
+.sev-medium { --c: var(--medium); --cbg: var(--medium-bg); }
+.sev-low { --c: var(--low); --cbg: var(--low-bg); }
+.sev-info { --c: var(--info); --cbg: var(--info-bg); }
+.badge { display: inline-block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; color: var(--c); background: var(--cbg); border: 1px solid var(--c); white-space: nowrap; }
+.pill { display: inline-block; font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); white-space: nowrap; }
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 170px 1fr 48px; gap: 12px; align-items: center; }
+.bar-track { height: 12px; background: var(--code-bg); border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; background: var(--accent); }
+.q-broken .bar-fill { background: var(--critical); }
+.q-weak .bar-fill { background: var(--high); }
+.q-quantum-vulnerable .bar-fill { background: var(--medium); }
+.q-hybrid .bar-fill, .q-quantum-safe .bar-fill { background: var(--ok); }
+.q-neutral .bar-fill { background: var(--low); }
+.bar-row .n { text-align: right; font-variant-numeric: tabular-nums; }
+nav.toc ol { margin: 0; padding-left: 20px; }
+nav.toc li { margin: 2px 0; }
+.finding { margin-top: 16px; border-left: 5px solid var(--c); }
+.finding-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.finding-head .rule { color: var(--muted); font-size: .85rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.plain { font-size: 1.02rem; margin-top: 12px; }
+.fix { background: var(--ok-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.fix ul { margin: 0; padding-left: 20px; }
+.fix li { margin: 4px 0; }
+.fix .ctx { font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+td.loc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; overflow-wrap: anywhere; }
+td.loc div + div { margin-top: 2px; }
+details { margin-top: 12px; }
+details > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+details[open] > summary { margin-bottom: 8px; }
+.refs { margin: 0; padding-left: 20px; font-size: .875rem; }
+.glossary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; }
+.notice { background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; padding: 12px 14px; font-size: .9rem; color: var(--muted); }
+.brand { margin-top: 48px; border-left: 5px solid var(--accent); }
+.brand-name { font-size: 1.25rem; font-weight: 700; margin: 0 0 4px; }
+.brand-name a { text-decoration: none; }
+footer { margin-top: 24px; font-size: .85rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .bar-row { grid-template-columns: 1fr 48px; }
+  .bar-row .bar-track { grid-column: 1 / -1; grid-row: 2; }
+  dl.meta, .glossary { grid-template-columns: 1fr; }
+  dl.meta dd, .glossary dd { margin-bottom: 6px; }
+}
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  .card { break-inside: avoid; border-color: #ccc; }
+  .finding { break-inside: auto; }
+  nav.toc { display: none; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <div>
+    <h1>Post-quantum cryptography audit</h1>
+    <div class="muted">How ready the scanned systems are for the move to quantum-resistant cryptography</div>
+  </div>
+</header>
+
+<section class="card verdict tone-critical" aria-labelledby="verdict">
+  <h2 id="verdict">Urgent action needed</h2>
+  <p>2 issues are exploitable with today&#39;s computers and should be fixed first.</p>
+</section>
+
+<div class="cards" role="list" aria-label="Findings by severity">
+  <div class="card sev-card sev-critical" role="listitem">
+    <div class="count">2</div>
+    <div class="name">Fix now <span class="badge">critical</span></div>
+    <p>Broken or attackable with today&#39;s ordinary computers. Treat it as an urgent security issue.</p>
+  </div>
+  <div class="card sev-card sev-high" role="listitem">
+    <div class="count">2</div>
+    <div class="name">Fix soon <span class="badge">high</span></div>
+    <p>Data protected this way can be recorded today and decrypted once a large quantum computer exists (&#34;harvest now, decrypt later&#34;), or the item outlives NIST&#39;s deadlines.</p>
+  </div>
+  <div class="card sev-card sev-medium" role="listitem">
+    <div class="count">5</div>
+    <div class="name">Plan the migration <span class="badge">medium</span></div>
+    <p>Safe today but breakable by a future quantum computer. NIST deprecates it after 2030 and disallows it after 2035.</p>
+  </div>
+  <div class="card sev-card sev-low" role="listitem">
+    <div class="count">2</div>
+    <div class="name">Review <span class="badge">low</span></div>
+    <p>Lower risk, uncertain, or a prerequisite for the migration (for example an outdated library). Review it when convenient.</p>
+  </div>
+  <div class="card sev-card sev-info" role="listitem">
+    <div class="count">1</div>
+    <div class="name">No action <span class="badge">info</span></div>
+    <p>Already uses post-quantum or hybrid protection, or could not be classified. Shown for completeness.</p>
+  </div>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <dl class="meta"><dt>Generated</dt><dd>3 December 2026, 10:00 UTC</dd>
+    <dt>Scanned</dt><dd><code>fs:/etc</code>, <code>source:.</code>, <code>tls:shop.example.test:443</code>, <code>k8s:https://cluster.example.test</code></dd>
+    <dt>Assets found</dt><dd>12 cryptographic items (certificates, keys, algorithms, protocols, libraries)</dd>
+    <dt>Policy</dt><dd><code>nist</code>, standards last verified 2026-12-03</dd><dt>NIST deadlines</dt><dd>Quantum-vulnerable public-key cryptography is deprecated after 2030 and disallowed after 2035 (NIST IR 8547).</dd>
+    <dt>Tool</dt><dd>pqcaudit 0.1.0-test</dd>
+  </dl>
+</section>
+
+<h2 id="background">What this report is about</h2>
+<div class="card">
+  <p>Most of today's encryption and digital signatures rely on maths problems that ordinary computers cannot solve. A sufficiently large <strong>quantum computer</strong> could solve some of them, which would break much of the cryptography that protects websites, VPNs, SSH logins and stored data.</p>
+  <p>Attackers can already <strong>record encrypted traffic today and decrypt it later</strong> once such a computer exists. For this reason NIST has published new <strong>post-quantum</strong> standards (ML-KEM, ML-DSA, SLH-DSA) and set deadlines for retiring vulnerable cryptography.</p>
+  <p class="muted small" style="margin:0">This report lists the cryptography that was found, explains the risk in plain language, and gives a suggested fix for each issue. The technical detail under each finding is meant for the engineers who will make the change.</p>
+</div>
+<h2 id="inventory-overview">Where the cryptography stands</h2>
+<div class="card">
+  <div class="bars">
+    <div class="bar-row q-broken">
+      <div><strong>broken</strong></div>
+      <div class="bar-track" title="Insecure today, even without a quantum computer."><div class="bar-fill" style="width: 27%"></div></div>
+      <div class="n">3</div>
+    </div>
+    <div class="bar-row q-quantum-vulnerable">
+      <div><strong>quantum-vulnerable</strong></div>
+      <div class="bar-track" title="Secure today, but a large enough quantum computer could break it."><div class="bar-fill" style="width: 36%"></div></div>
+      <div class="n">4</div>
+    </div>
+    <div class="bar-row q-hybrid">
+      <div><strong>hybrid</strong></div>
+      <div class="bar-track" title="Combines classical and post-quantum protection. This is the recommended transition setup."><div class="bar-fill" style="width: 9%"></div></div>
+      <div class="n">1</div>
+    </div>
+    <div class="bar-row q-quantum-safe">
+      <div><strong>quantum-safe</strong></div>
+      <div class="bar-track" title="No known quantum attack against it."><div class="bar-fill" style="width: 9%"></div></div>
+      <div class="n">1</div>
+    </div>
+    <div class="bar-row q-neutral">
+      <div><strong>neutral</strong></div>
+      <div class="bar-track" title="A protocol whose safety depends on how it is configured. See the related findings."><div class="bar-fill" style="width: 18%"></div></div>
+      <div class="n">2</div>
+    </div>
+  </div>
+  <p class="muted small" style="margin:12px 0 0">Number of inventoried items in each category. The glossary at the end explains each label.</p>
+</div>
+
+<h2 id="findings">Findings and suggested fixes</h2>
+<nav class="card toc" aria-label="Findings">
+  <ol>
+    <li class="sev-critical"><a href="#critical-cls-001">Legacy SSL/TLS protocol version enabled</a> <span class="badge">critical</span> <span class="muted small">(1)</span></li>
+    <li class="sev-critical"><a href="#critical-cls-003">Classically broken algorithm or key size</a> <span class="badge">critical</span> <span class="muted small">(1)</span></li>
+    <li class="sev-high"><a href="#high-pqc-001">No post-quantum key exchange offered</a> <span class="badge">high</span> <span class="muted small">(2)</span></li>
+    <li class="sev-medium"><a href="#medium-cls-003">Classically broken algorithm or key size</a> <span class="badge">medium</span> <span class="muted small">(1)</span></li>
+    <li class="sev-medium"><a href="#medium-pqc-002">Quantum-vulnerable key exchange or public-key encryption</a> <span class="badge">medium</span> <span class="muted small">(2)</span></li>
+    <li class="sev-medium"><a href="#medium-pqc-004">Quantum-vulnerable certificate</a> <span class="badge">medium</span> <span class="muted small">(1)</span></li>
+    <li class="sev-medium"><a href="#medium-pqc-009">Quantum-vulnerable trust anchor (root CA certificate)</a> <span class="badge">medium</span> <span class="muted small">(1)</span></li>
+    <li class="sev-low"><a href="#low-fips-001">Post-quantum algorithm that is not a published NIST standard</a> <span class="badge">low</span> <span class="muted small">(1)</span></li>
+    <li class="sev-low"><a href="#low-pqc-006">Cryptographic library or runtime without post-quantum support</a> <span class="badge">low</span> <span class="muted small">(1)</span></li>
+  </ol>
+</nav>
+<article class="card finding sev-critical" id="critical-cls-001">
+  <div class="finding-head">
+    <span class="badge">critical · Fix now</span>
+    <h3>Legacy SSL/TLS protocol version enabled</h3>
+    <span class="rule">CLS-001</span>
+  </div>
+  <p class="plain">A server or service still accepts old versions of the secure-connection protocol (SSL/TLS) that attackers can break today. This is a current security risk, independent of quantum computing.</p>
+
+  <h4>Why it matters</h4>
+  <p>SSL 2.0/3.0 and TLS 1.0/1.1 have known practical attacks and are disallowed by NIST SP 800-52 Rev. 2. They also cannot negotiate post-quantum key exchange.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Set <code>ssl_protocols TLSv1.2 TLSv1.3;</code> in every <code>server</code>/<code>http</code> block.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>ssl_protocols TLSv1</td>
+        <td class="loc"><div>/etc/nginx/nginx.conf:12</div></td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td>medium</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/52/r2/final" rel="noopener noreferrer">NIST SP 800-52 Rev. 2, Guidelines for TLS Implementations</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final" rel="noopener noreferrer">NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-critical" id="critical-cls-003">
+  <div class="finding-head">
+    <span class="badge">critical · Fix now</span>
+    <h3>Classically broken algorithm or key size</h3>
+    <span class="rule">CLS-003</span>
+  </div>
+  <p class="plain">Something uses encryption or hashing that is already broken with ordinary computers. It offers little real protection today and should be replaced as a priority.</p>
+
+  <h4>Why it matters</h4>
+  <p>This algorithm or key size can be attacked with classical computers today and is disallowed or deprecated by NIST. It should be removed regardless of any post-quantum plan.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Remove the algorithm from <code>KexAlgorithms</code>, <code>Ciphers</code>, <code>MACs</code>, <code>HostKeyAlgorithms</code> and <code>PubkeyAcceptedAlgorithms</code> in sshd_config. Disabling <code>ssh-rsa</code> (RSA with SHA-1) needs no new keys: the same RSA keys keep working with <code>rsa-sha2-512</code> and <code>rsa-sha2-256</code>. DSA (<code>ssh-dss</code>) keys must be replaced, for example with Ed25519.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Ciphers 3des-cbc</td>
+        <td class="loc"><div>/etc/ssh/sshd_config:4</div></td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td>medium</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final" rel="noopener noreferrer">NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final" rel="noopener noreferrer">NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-high" id="high-pqc-001">
+  <div class="finding-head">
+    <span class="badge">high · Fix soon</span>
+    <h3>No post-quantum key exchange offered</h3>
+    <span class="rule">PQC-001</span>
+  </div>
+  <p class="plain">Connections to this service are protected only by methods a future quantum computer can break. Anyone who records the traffic today could decrypt it later.</p>
+
+  <h4>Why it matters</h4>
+  <p>Sessions are established with quantum-vulnerable key exchange only. Traffic recorded today can be decrypted once a cryptographically relevant quantum computer exists (&#34;harvest now, decrypt later&#34;). NIST IR 8547 deprecates classical key establishment after 2030 and disallows it after 2035, and notes that application guidance may require earlier migration for exactly this reason.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix">
+    <ul>
+      <li><span class="ctx">sshd:</span> With OpenSSH 9.9 or later set <code>KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256</code>, or remove the <code>KexAlgorithms</code> override on OpenSSH 10 or later, where the hybrid is the default.</li>
+      <li><span class="ctx">tls:</span> Enable TLS 1.3 with the X25519MLKEM768 group on this endpoint. OpenSSL 3.5 or later offers it by default; Go 1.24 or later enables it by default in crypto/tls unless CurvePreferences is set. Managed load balancers and CDNs: check the provider&#39;s post-quantum TLS policy setting.</li>
+    </ul>
+  </div>
+
+  <h4>Affected items (2)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>SSH key exchange configuration</td>
+        <td class="loc"><div>/etc/ssh/sshd_config:3</div></td>
+        <td><span class="pill">neutral</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>medium</td>
+      </tr>
+      <tr>
+        <td>TLS endpoint shop.example.test:443</td>
+        <td class="loc"><div>shop.example.test:443</div></td>
+        <td><span class="pill">neutral</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>high</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/203/final" rel="noopener noreferrer">FIPS 203, ML-KEM</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/227/final" rel="noopener noreferrer">NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-medium" id="medium-cls-003">
+  <div class="finding-head">
+    <span class="badge">medium · Plan the migration</span>
+    <h3>Classically broken algorithm or key size</h3>
+    <span class="rule">CLS-003</span>
+  </div>
+  <p class="plain">Something uses encryption or hashing that is already broken with ordinary computers. It offers little real protection today and should be replaced as a priority.</p>
+
+  <h4>Why it matters</h4>
+  <p>This algorithm or key size can be attacked with classical computers today and is disallowed or deprecated by NIST. It should be removed regardless of any post-quantum plan.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Replace it now: AES-256-GCM for encryption, SHA-256 or stronger for hashing, HMAC-SHA-256 for MACs, RSA of at least 3072 bits or ECDSA P-256/P-384 for signatures until post-quantum signatures are available to you. If the use is not security relevant (for example a cache key or checksum), record that and consider a non-cryptographic hash so that audits stop flagging it.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>MD5 in go source</td>
+        <td class="loc"><div>cmd/app/cache.go:41 (sum := md5.Sum(key))</div></td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td>low</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final" rel="noopener noreferrer">NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final" rel="noopener noreferrer">NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-medium" id="medium-pqc-002">
+  <div class="finding-head">
+    <span class="badge">medium · Plan the migration</span>
+    <h3>Quantum-vulnerable key exchange or public-key encryption</h3>
+    <span class="rule">PQC-002</span>
+  </div>
+  <p class="plain">Data is protected by key exchange or encryption that a future quantum computer can break. Sensitive data captured today could be read in the future.</p>
+
+  <h4>Why it matters</h4>
+  <p>RSA, Diffie-Hellman and elliptic-curve key establishment are broken by Shor&#39;s algorithm. Data protected by them today is exposed to &#34;harvest now, decrypt later&#34;. Deprecated after 2030 and disallowed after 2035 (NIST IR 8547, Table 4).</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix">
+    <ul>
+      <li><span class="ctx">go:</span> For TLS, use Go 1.24 or later and leave <code>tls.Config.CurvePreferences</code> unset so X25519MLKEM768 is negotiated. For application-level key agreement use <code>crypto/mlkem</code> (ML-KEM-768), combined with the existing ECDH secret through a KDF if you need a hybrid.</li>
+      <li><span class="ctx">java:</span> Use the ML-KEM <code>KEM</code> API in JDK 24 or later (JEP 496), or Bouncy Castle 1.79 or later on older JDKs.</li>
+    </ul>
+  </div>
+
+  <h4>Affected items (2)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>ECDH in go source</td>
+        <td class="loc"><div>cmd/app/kex.go:9</div></td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>low</td>
+      </tr>
+      <tr>
+        <td>RSA in java source</td>
+        <td class="loc"><div>src/Crypto.java:20</div></td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>low</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/203/final" rel="noopener noreferrer">FIPS 203, ML-KEM</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/sp/800/227/final" rel="noopener noreferrer">NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-medium" id="medium-pqc-004">
+  <div class="finding-head">
+    <span class="badge">medium · Plan the migration</span>
+    <h3>Quantum-vulnerable certificate</h3>
+    <span class="rule">PQC-004</span>
+  </div>
+  <p class="plain">A certificate uses cryptography that a future quantum computer could break. It will need to move to post-quantum alternatives over the coming years.</p>
+
+  <h4>Why it matters</h4>
+  <p>RSA, ECDSA and EdDSA signatures can be forged by a quantum attacker. Unlike key exchange this is not retroactive, so the risk begins when such a computer exists; NIST deprecates these algorithms after 2030 and disallows them after 2035 (IR 8547, Table 2).</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Nothing needs replacing today if the certificate expires before the deadlines, but make the swap cheap: automate issuance and renewal (ACME, cert-manager), keep lifetimes short, and avoid pinning the key algorithm in clients. Move to ML-DSA certificates when your CA and clients support them.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>certificate shop.example.test</td>
+        <td class="loc"><div>Secret/shop/web-tls#tls.crt (serves shop.example.test)</div></td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>high</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener noreferrer">FIPS 204, ML-DSA</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/205/final" rel="noopener noreferrer">FIPS 205, SLH-DSA</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-medium" id="medium-pqc-009">
+  <div class="finding-head">
+    <span class="badge">medium · Plan the migration</span>
+    <h3>Quantum-vulnerable trust anchor (root CA certificate)</h3>
+    <span class="rule">PQC-009</span>
+  </div>
+  <p class="plain">A root certificate, which everything else trusts, relies on a method a quantum computer could break. Replacing it takes long-term planning because many systems depend on it.</p>
+
+  <h4>Why it matters</h4>
+  <p>A self-signed CA certificate (trust anchor) with a key algorithm NIST deprecates after 2030 and disallows after 2035 (IR 8547, Table 2). Public roots in system trust stores are replaced by CA and OS vendors, not locally; roots of private CAs you operate need a migration plan, and they take the longest to replace.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Public or vendor root: no local change; keep the trust store package updated so post-quantum roots arrive automatically. Private root you operate: plan a parallel ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) hierarchy and make sure every relying party can receive a new trust anchor without a code change.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>certificate Example Root CA</td>
+        <td class="loc"><div>ConfigMap/shop/ca#ca.crt</div><div>/etc/ssl/ca.pem:1</div></td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td>high</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener noreferrer">FIPS 204, ML-DSA</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/205/final" rel="noopener noreferrer">FIPS 205, SLH-DSA</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-low" id="low-fips-001">
+  <div class="finding-head">
+    <span class="badge">low · Review</span>
+    <h3>Post-quantum algorithm that is not a published NIST standard</h3>
+    <span class="rule">FIPS-001</span>
+  </div>
+  <p class="plain">A post-quantum algorithm is in use that is not (yet) an official NIST standard. It may be fine, but it might not meet compliance requirements.</p>
+
+  <h4>Why it matters</h4>
+  <p>The algorithm resists known quantum attacks but is not (or not yet) a NIST standard: either pre-standard (Kyber, Dilithium, SPHINCS&#43;), selected but unpublished (FN-DSA, HQC), or outside the NIST process (NTRU Prime, FrodoKEM, Classic McEliece). It cannot be used where FIPS-approved cryptography is required, and pre-standard versions do not interoperate with the final standards.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Prefer <code>mlkem768x25519-sha256</code> (OpenSSH 9.9+) ahead of <code>sntrup761x25519-sha512</code> in <code>KexAlgorithms</code>.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>KexAlgorithms sntrup761x25519-sha512<div class="muted small">Streamlined NTRU Prime is not a NIST-standardised KEM.</div></td>
+        <td class="loc"><div>/etc/ssh/ssh_config:2</div></td>
+        <td><span class="pill">hybrid</span></td>
+        <td><span class="pill">not-approved</span></td>
+        <td>medium</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/203/final" rel="noopener noreferrer">FIPS 203, ML-KEM</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener noreferrer">FIPS 204, ML-DSA</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/205/final" rel="noopener noreferrer">FIPS 205, SLH-DSA</a></li>
+    </ul>
+  </details>
+</article>
+<article class="card finding sev-low" id="low-pqc-006">
+  <div class="finding-head">
+    <span class="badge">low · Review</span>
+    <h3>Cryptographic library or runtime without post-quantum support</h3>
+    <span class="rule">PQC-006</span>
+  </div>
+  <p class="plain">A software library or runtime in use is too old to support post-quantum cryptography. Upgrading it is a prerequisite for the migration.</p>
+
+  <h4>Why it matters</h4>
+  <p>This version cannot perform ML-KEM or ML-DSA, so the application cannot adopt post-quantum algorithms without an upgrade.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">Upgrade to a release with ML-KEM/ML-DSA support: OpenSSL 3.5+, Go 1.24+, JDK 24+, Bouncy Castle 1.79+, or the equivalent for this library.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Go toolchain 1.21</td>
+        <td class="loc"><div>go.mod:3</div></td>
+        <td><span class="pill">–</span></td>
+        <td><span class="pill">–</span></td>
+        <td>high</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/203/final" rel="noopener noreferrer">FIPS 203, ML-KEM</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener noreferrer">FIPS 204, ML-DSA</a></li>
+    </ul>
+  </details>
+</article>
+<h2 id="good">Already in good shape</h2>
+<p class="muted">These items already use post-quantum or hybrid protection, or need no action. They are listed for completeness.</p>
+<article class="card finding sev-info" id="info-inf-001">
+  <div class="finding-head">
+    <span class="badge">info · No action</span>
+    <h3>Post-quantum or hybrid algorithm in use</h3>
+    <span class="rule">INF-001</span>
+  </div>
+  <p class="plain">Good news: this already uses post-quantum or hybrid protection. No action is needed.</p>
+
+  <h4>Why it matters</h4>
+  <p>This asset already uses post-quantum or hybrid cryptography.</p>
+
+  <h4>Suggested fix</h4>
+  <div class="fix"><p style="margin:0">No action.</p>
+  </div>
+
+  <h4>Affected items (1)</h4>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Where</th><th>Quantum status</th><th>NIST status</th><th>Confidence</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>KexAlgorithms sntrup761x25519-sha512<div class="muted small">Streamlined NTRU Prime is not a NIST-standardised KEM.</div></td>
+        <td class="loc"><div>/etc/ssh/ssh_config:2</div></td>
+        <td><span class="pill">hybrid</span></td>
+        <td><span class="pill">not-approved</span></td>
+        <td>medium</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <details>
+    <summary>Standards and references</summary>
+    <ul class="refs">
+      <li><a href="https://csrc.nist.gov/pubs/ir/8547/final" rel="noopener noreferrer">NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026)</a></li>
+    </ul>
+  </details>
+</article>
+
+<h2 id="coverage">What was not covered</h2>
+<div class="card">
+  <p>These parts of the requested scan could not be checked:</p>
+  <ul>
+    <li><code>/etc/ssl/private</code>: not readable: permission denied</li>
+  </ul>
+  <p class="muted small" style="margin:0">pqcaudit does not inspect compiled binaries, password-protected keystores, cloud KMS or HSM keys, or anything outside the targets listed above. Findings in source code come from text patterns and are low confidence.</p>
+</div>
+<h2 id="inventory">Full inventory</h2>
+<details class="card">
+  <summary>Show all 12 cryptographic items</summary>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Kind</th><th>Item</th><th>Quantum status</th><th>NIST status</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>algorithm</td>
+        <td>Ciphers 3des-cbc</td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td class="loc"><div>/etc/ssh/sshd_config:4</div></td>
+      </tr>
+      <tr>
+        <td>protocol</td>
+        <td>ssl_protocols TLSv1</td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td class="loc"><div>/etc/nginx/nginx.conf:12</div></td>
+      </tr>
+      <tr>
+        <td>protocol</td>
+        <td>SSH key exchange configuration</td>
+        <td><span class="pill">neutral</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>/etc/ssh/sshd_config:3</div></td>
+      </tr>
+      <tr>
+        <td>protocol</td>
+        <td>TLS endpoint shop.example.test:443</td>
+        <td><span class="pill">neutral</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>shop.example.test:443</div></td>
+      </tr>
+      <tr>
+        <td>certificate</td>
+        <td>certificate Example Root CA</td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>ConfigMap/shop/ca#ca.crt</div><div>/etc/ssl/ca.pem:1</div></td>
+      </tr>
+      <tr>
+        <td>certificate</td>
+        <td>certificate shop.example.test</td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>Secret/shop/web-tls#tls.crt (serves shop.example.test)</div></td>
+      </tr>
+      <tr>
+        <td>algorithm</td>
+        <td>MD5 in go source</td>
+        <td><span class="pill">broken</span></td>
+        <td><span class="pill">disallowed</span></td>
+        <td class="loc"><div>cmd/app/cache.go:41 (sum := md5.Sum(key))</div></td>
+      </tr>
+      <tr>
+        <td>algorithm</td>
+        <td>RSA in java source</td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>src/Crypto.java:20</div></td>
+      </tr>
+      <tr>
+        <td>algorithm</td>
+        <td>ECDH in go source</td>
+        <td><span class="pill">quantum-vulnerable</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>cmd/app/kex.go:9</div></td>
+      </tr>
+      <tr>
+        <td>library</td>
+        <td>Go toolchain 1.21</td>
+        <td><span class="pill">–</span></td>
+        <td><span class="pill">–</span></td>
+        <td class="loc"><div>go.mod:3</div></td>
+      </tr>
+      <tr>
+        <td>algorithm</td>
+        <td>KexAlgorithms sntrup761x25519-sha512</td>
+        <td><span class="pill">hybrid</span></td>
+        <td><span class="pill">not-approved</span></td>
+        <td class="loc"><div>/etc/ssh/ssh_config:2</div></td>
+      </tr>
+      <tr>
+        <td>algorithm</td>
+        <td>Ciphers aes256-gcm@openssh.com</td>
+        <td><span class="pill">quantum-safe</span></td>
+        <td><span class="pill">approved</span></td>
+        <td class="loc"><div>/etc/ssh/sshd_config:4</div></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</details>
+
+<h2 id="glossary">Glossary</h2>
+<div class="card">
+  <h4 style="margin-top:0">Severity</h4>
+  <dl class="glossary">
+    <dt class="sev-critical"><span class="badge">critical</span></dt><dd><strong>Fix now.</strong> Broken or attackable with today&#39;s ordinary computers. Treat it as an urgent security issue.</dd>
+    <dt class="sev-high"><span class="badge">high</span></dt><dd><strong>Fix soon.</strong> Data protected this way can be recorded today and decrypted once a large quantum computer exists (&#34;harvest now, decrypt later&#34;), or the item outlives NIST&#39;s deadlines.</dd>
+    <dt class="sev-medium"><span class="badge">medium</span></dt><dd><strong>Plan the migration.</strong> Safe today but breakable by a future quantum computer. NIST deprecates it after 2030 and disallows it after 2035.</dd>
+    <dt class="sev-low"><span class="badge">low</span></dt><dd><strong>Review.</strong> Lower risk, uncertain, or a prerequisite for the migration (for example an outdated library). Review it when convenient.</dd>
+    <dt class="sev-info"><span class="badge">info</span></dt><dd><strong>No action.</strong> Already uses post-quantum or hybrid protection, or could not be classified. Shown for completeness.</dd>
+  </dl>
+  <h4>Quantum status</h4>
+  <dl class="glossary">
+    <dt>broken</dt><dd>Insecure today, even without a quantum computer.</dd>
+    <dt>weak</dt><dd>Weaker than current guidance, but not practically broken.</dd>
+    <dt>quantum-vulnerable</dt><dd>Secure today, but a large enough quantum computer could break it.</dd>
+    <dt>hybrid</dt><dd>Combines classical and post-quantum protection. This is the recommended transition setup.</dd>
+    <dt>quantum-safe</dt><dd>No known quantum attack against it.</dd>
+    <dt>neutral</dt><dd>A protocol whose safety depends on how it is configured. See the related findings.</dd>
+  </dl>
+  <h4>NIST status</h4>
+  <dl class="glossary">
+    <dt>approved</dt><dd>Allowed by current NIST standards.</dd>
+    <dt>deprecated</dt><dd>Still allowed for now, but scheduled to be withdrawn.</dd>
+    <dt>disallowed</dt><dd>No longer allowed by NIST.</dd>
+    <dt>pending</dt><dd>Selected by NIST but not yet published as a standard.</dd>
+    <dt>not-approved</dt><dd>Not part of the NIST standards. It may still be secure.</dd>
+  </dl>
+  <h4>Confidence</h4>
+  <dl class="glossary">
+    <dt>high</dt><dd>Read directly from a certificate, key or live connection.</dd>
+    <dt>medium</dt><dd>Taken from a configuration file.</dd>
+    <dt>low</dt><dd>Matched by a text pattern in source code. It may not be in actual use.</dd>
+  </dl>
+</div>
+
+<section class="card brand" aria-labelledby="brought-by">
+  <h4 id="brought-by" style="margin-top:0">Brought to you by</h4>
+  <p class="brand-name"><a href="https://www.cloudraft.io" rel="noopener noreferrer">CloudRaft</a></p>
+  <p class="muted small" style="margin:0">pqcaudit is an open-source project by CloudRaft. Need help planning or carrying out your post-quantum migration? Visit <a href="https://www.cloudraft.io" rel="noopener noreferrer">www.cloudraft.io</a>.</p>
+</section>
+
+<footer>
+  <p>This report covers only what was scanned. An absence of findings is not evidence that a system is ready for post-quantum cryptography.</p>
+  <p>Generated by pqcaudit 0.1.0-test · Source code, issues and documentation: <a href="https://github.com/cloudraftio/pqc-audit" rel="noopener noreferrer">github.com/cloudraftio/pqc-audit</a></p>
+</footer>
+</main>
+<script>
+
+window.addEventListener("beforeprint", function () {
+  document.querySelectorAll("details").forEach(function (d) { d.setAttribute("open", ""); });
+});
+</script>
+</body>
+</html>

@@ -116,6 +116,7 @@ func writeMarkdown(w io.Writer, r Result) error {
 	for _, it := range r.Inventory {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d |\n", it.Kind, mdEscape(it.Name), dash(it.QuantumStatus), dash(it.NISTStatus), len(it.Locations))
 	}
+	b.WriteString("\n---\n\nBrought to you by [CloudRaft](https://www.cloudraft.io). Source code, issues and documentation: [github.com/cloudraftio/pqc-audit](https://github.com/cloudraftio/pqc-audit).\n")
 	_, err := io.WriteString(w, b.String())
 	return err
 }

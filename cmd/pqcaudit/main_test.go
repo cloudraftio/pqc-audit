@@ -115,7 +115,7 @@ func TestScanEndToEnd(t *testing.T) {
 
 func TestOutputFormatsAndFile(t *testing.T) {
 	root := fixtureTree(t)
-	for _, format := range []string{"table", "markdown", "sarif"} {
+	for _, format := range []string{"table", "markdown", "sarif", "html"} {
 		out := filepath.Join(t.TempDir(), "report")
 		code, _, stdout, stderr := runCLI(t, "scan", "--fs", root, "--cbom", "", "--format", format, "-o", out)
 		if code != exitOK || stdout != "" {
@@ -137,6 +137,9 @@ func TestUsageErrors(t *testing.T) {
 		{"evaluate"},
 		{"evaluate", "/nonexistent/cbom.json"},
 		{"policy", "show", "NOPE-1"},
+		{"report"},
+		{"report", "/nonexistent/findings.json"},
+		{"report", "main.go"},
 		{"bogus"},
 		{"scan", "--tls", ""},
 		{"scan", "--tls", ":8443"},
@@ -182,5 +185,42 @@ func TestPolicyCommands(t *testing.T) {
 	}
 	if code, _, out, _ := runCLI(t, "version"); code != exitOK || !strings.Contains(out, "pqcaudit") {
 		t.Errorf("version: %d %q", code, out)
+	}
+}
+
+func TestReportFromJSON(t *testing.T) {
+	root := fixtureTree(t)
+	dir := t.TempDir()
+	findings := filepath.Join(dir, "findings.json")
+	if code, _, _, stderr := runCLI(t, "scan", "--fs", root, "--cbom", "", "--format", "json", "-o", findings); code != exitOK {
+		t.Fatalf("scan: exit %d: %s", code, stderr)
+	}
+	out := filepath.Join(dir, "report.html")
+	code, _, stdout, stderr := runCLI(t, "report", findings, "-o", out)
+	if code != exitOK || stdout != "" {
+		t.Fatalf("report: code=%d stdout=%q stderr=%s", code, stdout, stderr)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(data)
+	for _, want := range []string{
+		"<!doctype html>",
+		"Urgent action needed",                   // verdict for a critical finding
+		"Suggested fix",                          // remediation section
+		"already broken with ordinary computers", // plain-language rule summary from the policy
+		"certificate legacy.test",                // affected asset
+		"What this report is about",              // background for non-specialists
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("HTML report missing %q", want)
+		}
+	}
+
+	// Other formats work from the same JSON.
+	code, _, stdout, _ = runCLI(t, "report", findings, "--format", "markdown")
+	if code != exitOK || !strings.Contains(stdout, "# Post-quantum cryptography audit") {
+		t.Errorf("markdown from JSON: code=%d", code)
 	}
 }

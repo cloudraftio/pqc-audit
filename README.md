@@ -69,7 +69,7 @@ path or `--cbom ''` to skip it. Findings go to stdout.
 
 | Flag | |
 |---|---|
-| `--format table\|json\|sarif\|markdown` | findings format (SARIF works with GitHub code scanning) |
+| `--format table\|json\|sarif\|markdown\|html` | findings format (SARIF works with GitHub code scanning; HTML is a self-contained page for non-technical readers) |
 | `-o FILE` | write findings to a file |
 | `--fail-on critical\|high\|medium\|low` | exit 1 when a finding is at or above this severity |
 | `--exclude GLOB` | skip paths in `--fs`/`--source` scans |
@@ -77,6 +77,26 @@ path or `--cbom ''` to skip it. Findings go to stdout.
 
 Exit codes: `0` ok, `1` findings at or above `--fail-on`, `2` usage error or a
 target that could not be scanned. Other targets still run and are reported.
+
+### Share an HTML report
+
+```sh
+pqcaudit scan --fs /etc --tls example.com --format json -o findings.json
+pqcaudit report findings.json -o report.html
+```
+
+`report` turns saved JSON findings into a single self-contained HTML page
+(no external requests, light and dark themes, prints cleanly to PDF). It opens
+with an overall verdict and a count per severity. Each finding explains the
+risk in plain language, then gives the technical reason and a suggested fix,
+and lists the affected items. A short primer on post-quantum cryptography and
+a glossary are included for readers who are not security specialists. You can
+also write HTML straight from a scan with `--format html`.
+
+`report` accepts any output format, for example
+`pqcaudit report findings.json --format markdown -o report.md`. The plain-language
+explanations come from each rule's `summary` field in the policy, so a policy
+overlay can reword them for your organisation.
 
 ### Re-evaluate a CBOM
 
@@ -181,3 +201,10 @@ Design notes: `docs/superpowers/specs/2026-12-03-pqc-audit-design.md`.
 ## License
 
 Apache-2.0
+
+## About
+
+pqcaudit is built and maintained by [CloudRaft](https://www.cloudraft.io).
+HTML and Markdown reports end with a link to CloudRaft and to this repository.
+For help planning or carrying out a post-quantum migration, visit
+[www.cloudraft.io](https://www.cloudraft.io).

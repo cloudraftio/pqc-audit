@@ -59,7 +59,7 @@ func fixture(t *testing.T) Result {
 		r.Inventory = append(r.Inventory, InventoryItem{Asset: a, QuantumStatus: c.Status, NISTStatus: c.NIST})
 	}
 	for _, ru := range pol.Rules() {
-		r.Rules = append(r.Rules, RuleInfo{ID: ru.ID, Title: ru.Title, Severity: ru.Severity, Rationale: strings.TrimSpace(ru.Rationale), Help: strings.TrimSpace(ru.Remediation.Default)})
+		r.Rules = append(r.Rules, RuleInfo{ID: ru.ID, Title: ru.Title, Summary: strings.TrimSpace(ru.Summary), Severity: ru.Severity, Rationale: strings.TrimSpace(ru.Rationale), Help: strings.TrimSpace(ru.Remediation.Default)})
 	}
 	r.Summarize()
 	return r
@@ -181,5 +181,30 @@ func TestEmptyAndUnknownFormat(t *testing.T) {
 	}
 	if sev, any := r.MaxSeverity(); any || sev != model.Info {
 		t.Error("MaxSeverity on empty result")
+	}
+}
+
+func TestHTMLEscapingAndCode(t *testing.T) {
+	r := Result{ToolVersion: "x", Targets: []string{"fs:/tmp"}, Findings: []model.Finding{{
+		RuleID: "CLS-001", Title: "Legacy <b>TLS</b>", Severity: model.Critical, Status: "broken",
+		Rationale: "why", Remediation: "Set `ssl_protocols <TLSv1.2>;` now",
+		References: []string{"Ref — https://example.test/doc", "plain ref"},
+		Asset:      model.Asset{Name: "<script>alert(1)</script>", Locations: []model.Location{{Path: "/etc/x.conf", Line: 3}}},
+	}}}
+	r.Summarize()
+	var buf bytes.Buffer
+	if err := Write(&buf, "html", r); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, bad := range []string{"<script>alert", "<b>TLS</b>", "<TLSv1.2>"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("unescaped %q in HTML", bad)
+		}
+	}
+	for _, want := range []string{"<code>ssl_protocols &lt;TLSv1.2&gt;;</code>", `href="https://example.test/doc"`, "/etc/x.conf:3", "plain ref"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("HTML missing %q", want)
+		}
 	}
 }

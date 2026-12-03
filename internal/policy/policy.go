@@ -69,6 +69,7 @@ type Rule struct {
 	ID          string         `yaml:"id"`
 	Class       string         `yaml:"class"`
 	Title       string         `yaml:"title"`
+	Summary     string         `yaml:"summary"` // plain-language explanation for non-specialists
 	Severity    model.Severity `yaml:"severity"`
 	Match       Match          `yaml:"match"`
 	Rationale   string         `yaml:"rationale"`

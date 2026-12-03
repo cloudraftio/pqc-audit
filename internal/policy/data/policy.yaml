@@ -168,6 +168,8 @@ rules:
   - id: CLS-001
     class: classical
     title: Legacy SSL/TLS protocol version enabled
+    summary: >-
+      A server or service still accepts old versions of the secure-connection protocol (SSL/TLS) that attackers can break today. This is a current security risk, independent of quantum computing.
     severity: critical
     match: {algorithm: [SSLv2, SSLv3, TLSv1.0, TLSv1.1]}
     rationale: >-
@@ -187,6 +189,8 @@ rules:
   - id: CLS-002
     class: classical
     title: Certificate signed with a broken hash function
+    summary: >-
+      A certificate, which proves a website or service is genuine, is signed with an outdated method that can be forged. An attacker could impersonate the service.
     severity: critical
     match: {kind: [certificate], self_signed: false, props: {sig_hash: [SHA-1, MD5, MD2]}}
     rationale: >-
@@ -200,6 +204,8 @@ rules:
   - id: CLS-003
     class: classical
     title: Classically broken algorithm or key size
+    summary: >-
+      Something uses encryption or hashing that is already broken with ordinary computers. It offers little real protection today and should be replaced as a priority.
     severity: critical
     match: {status: [broken]}
     rationale: >-
@@ -225,6 +231,8 @@ rules:
   - id: CLS-004
     class: classical
     title: Classically weak algorithm or mode
+    summary: >-
+      Something uses encryption that is weaker than current guidance. It is not broken outright, but it should be upgraded during normal maintenance.
     severity: low
     match: {status: [weak]}
     rationale: >-
@@ -239,6 +247,8 @@ rules:
   - id: PQC-001
     class: quantum
     title: No post-quantum key exchange offered
+    summary: >-
+      Connections to this service are protected only by methods a future quantum computer can break. Anyone who records the traffic today could decrypt it later.
     severity: high
     match: {kind: [protocol], props: {pq_hybrid: ["false"]}}
     rationale: >-
@@ -268,6 +278,8 @@ rules:
   - id: PQC-002
     class: quantum
     title: Quantum-vulnerable key exchange or public-key encryption
+    summary: >-
+      Data is protected by key exchange or encryption that a future quantum computer can break. Sensitive data captured today could be read in the future.
     severity: high
     match: {status: [quantum-vulnerable], usage: [key-exchange, encryption]}
     rationale: >-
@@ -296,6 +308,8 @@ rules:
   - id: PQC-009
     class: quantum
     title: Quantum-vulnerable trust anchor (root CA certificate)
+    summary: >-
+      A root certificate, which everything else trusts, relies on a method a quantum computer could break. Replacing it takes long-term planning because many systems depend on it.
     severity: medium
     match: {kind: [certificate], status: [quantum-vulnerable], self_signed: true, is_ca: true}
     rationale: >-
@@ -316,6 +330,8 @@ rules:
   - id: PQC-003
     class: quantum
     title: Quantum-vulnerable certificate valid beyond the NIST disallow date
+    summary: >-
+      A certificate uses quantum-vulnerable cryptography and stays valid past the date NIST bans that cryptography. It will need to be replaced before it expires.
     severity: high
     match: {kind: [certificate], status: [quantum-vulnerable], cert_valid_after: disallow}
     rationale: >-
@@ -337,6 +353,8 @@ rules:
   - id: PQC-004
     class: quantum
     title: Quantum-vulnerable certificate
+    summary: >-
+      A certificate uses cryptography that a future quantum computer could break. It will need to move to post-quantum alternatives over the coming years.
     severity: medium
     match: {kind: [certificate], status: [quantum-vulnerable]}
     rationale: >-
@@ -358,6 +376,8 @@ rules:
   - id: PQC-005
     class: quantum
     title: Quantum-vulnerable public-key algorithm
+    summary: >-
+      A key or algorithm relies on cryptography that a future quantum computer could break. Plan to replace it as part of your post-quantum migration.
     severity: medium
     match: {status: [quantum-vulnerable]}
     rationale: >-
@@ -380,6 +400,8 @@ rules:
   - id: PQC-006
     class: quantum
     title: Cryptographic library or runtime without post-quantum support
+    summary: >-
+      A software library or runtime in use is too old to support post-quantum cryptography. Upgrading it is a prerequisite for the migration.
     severity: low
     match: {kind: [library], props: {pqc_capable: ["false"]}}
     rationale: >-
@@ -392,6 +414,8 @@ rules:
   - id: PQC-007
     class: quantum
     title: Keystore not inspected
+    summary: >-
+      A keystore (a password-protected container of keys) could not be opened, so its contents were not checked. Someone should review it manually.
     severity: low
     match: {kind: [keystore]}
     rationale: The file is a password-protected keystore. pqc-audit does not open keystores, so its keys and certificates are not in this inventory.
@@ -402,6 +426,8 @@ rules:
   - id: PQC-008
     class: quantum
     title: Encrypted private key of undetermined type
+    summary: >-
+      An encrypted private key was found, but its type could not be determined without the password. Someone should check it manually.
     severity: info
     match: {kind: [key], props: {encrypted: ["true"]}}
     rationale: The key is encrypted and its header does not name the algorithm, so it could not be classified.
@@ -413,6 +439,8 @@ rules:
   - id: FIPS-001
     class: nist
     title: Post-quantum algorithm that is not a published NIST standard
+    summary: >-
+      A post-quantum algorithm is in use that is not (yet) an official NIST standard. It may be fine, but it might not meet compliance requirements.
     severity: low
     match: {status: [quantum-safe, hybrid], nist: [pending, not-approved], primitive: [kem, signature, key-exchange]}
     rationale: >-
@@ -432,6 +460,8 @@ rules:
   - id: FIPS-002
     class: nist
     title: Algorithm not approved by NIST
+    summary: >-
+      An algorithm is in use that NIST has not approved. It may be secure, but it can be a problem for regulated or government environments.
     severity: info
     match: {status: [quantum-safe], nist: [not-approved]}
     rationale: The algorithm has no known practical weakness but is not specified in a FIPS or NIST SP, so it is unavailable in FIPS-validated modules.
@@ -443,6 +473,8 @@ rules:
   - id: INF-001
     class: info
     title: Post-quantum or hybrid algorithm in use
+    summary: >-
+      Good news: this already uses post-quantum or hybrid protection. No action is needed.
     severity: info
     match: {status: [hybrid, quantum-safe], primitive: [kem, signature, key-exchange]}
     rationale: This asset already uses post-quantum or hybrid cryptography.
@@ -453,6 +485,8 @@ rules:
   - id: INF-002
     class: info
     title: Unrecognised algorithm
+    summary: >-
+      An algorithm was found that the tool does not recognise. Someone should check what it is.
     severity: info
     match: {known: false}
     rationale: The name is not in the pqc-audit algorithm catalog, so it was not assessed.
