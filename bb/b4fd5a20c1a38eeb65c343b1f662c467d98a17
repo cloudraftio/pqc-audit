@@ -1,0 +1,175 @@
+cmd/pqcaudit/main.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 18-20
+  s_0f50ffbbc721fa::t_af6f7a19396f04 1-17,21-175
+docs/superpowers/specs/2026-12-03-pqc-audit-design.md
+  s_0f50ffbbc721fa::t_a08c86407889c9 1-381
+internal/report/testdata/report.json.golden
+  s_0f50ffbbc721fa::t_4ddc973280004d 1-643,645-646,648-650,653-655,657-659,662-664,666-668,671-681,683-684
+  s_0f50ffbbc721fa::t_695e05eb776c69 644,647,651-652,656,660-661,665,669-670,682,685-686
+internal/model/inventory.go
+  s_0f50ffbbc721fa::t_0b374b1fd0d663 1-87
+internal/policy/evaluate.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 7
+  s_0f50ffbbc721fa::t_9bf7e3f01fb008 1-6,8-133
+internal/scanner/source/source_test.go
+  s_0f50ffbbc721fa::t_33347e62874204 1-8,12-160
+  s_0f50ffbbc721fa::t_a08c86407889c9 9-11
+internal/report/testdata/report.table.golden
+  s_0f50ffbbc721fa::t_4ddc973280004d 1-78
+  s_0f50ffbbc721fa::t_38b5530d710564 79-86
+deploy/rbac.yaml
+  s_0f50ffbbc721fa::t_823788062cffd9 1-51
+internal/scanner/k8s/k8s_test.go
+  s_0f50ffbbc721fa::t_1f46aac7608324 1-22,26-73,82-181
+  s_0f50ffbbc721fa::t_a527d8d18f0049 74-81
+  s_0f50ffbbc721fa::t_a08c86407889c9 23-25
+deploy/job.yaml
+  s_0f50ffbbc721fa::t_a08c86407889c9 24
+  s_0f50ffbbc721fa::t_13cacf1daab5ab 1-23,25-37
+docs/superpowers/plans/2026-12-03-pqc-audit-v1.md
+  s_0f50ffbbc721fa::t_a08c86407889c9 1-144
+internal/policy/policy.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 13
+  s_0f50ffbbc721fa::t_26e1e2b26fb355 1-12,14-308
+internal/model/model.go
+  s_0f50ffbbc721fa::t_167d97b2368ade 1-174
+internal/report/report.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 12
+  s_0f50ffbbc721fa::t_666d09c642bfd0 1-11,13-194
+.github/workflows/ci.yml
+  s_0f50ffbbc721fa::t_ec5a9bf31444e7 1-20
+cmd/pqcaudit/scan.go
+  s_0f50ffbbc721fa::t_16ff5224f832af 1-9,18-117
+  s_0f50ffbbc721fa::t_a08c86407889c9 10-17
+internal/scanner/source/source.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 20-22
+  s_0f50ffbbc721fa::t_d3003b26ef139c 1-19,23-198
+internal/report/sarif.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 8,127
+  s_0f50ffbbc721fa::t_64d1bfc50887b6 1-7,9-126,128-137
+Makefile
+  s_0f50ffbbc721fa::t_4261a5e5012bd1 1-21
+Dockerfile
+  s_0f50ffbbc721fa::t_c05d2c3a1d0b4f 1-5
+internal/detect/ciphers.go
+  s_0f50ffbbc721fa::t_765fef3960ba2d 1-6,8-101
+  s_0f50ffbbc721fa::t_a08c86407889c9 7
+internal/scanner/fs/fs.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 17-19
+  s_0f50ffbbc721fa::t_5813f9afac833e 71-74,77
+  s_0f50ffbbc721fa::t_7bc8b47fd40d38 1-16,20-70,75-76,78-229
+cmd/pqcaudit/evaluate.go
+  s_0f50ffbbc721fa::t_5fc32d465a9c1b 1-12,15-116
+  s_0f50ffbbc721fa::t_a08c86407889c9 13-14
+internal/scanner/k8s/k8s.go
+  s_0f50ffbbc721fa::t_c5e14c6205931d 1-25,30-326
+  s_0f50ffbbc721fa::t_a08c86407889c9 26-29
+cmd/pqcaudit/main_test.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 13
+  s_0f50ffbbc721fa::t_9df22128f6ea67 1-12,14-184
+internal/scanner/source/manifests.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 9
+  s_0f50ffbbc721fa::t_5cb346e2f07175 26-45
+  s_0f50ffbbc721fa::t_11f3104f4fbca4 1-8,10-25,46-218
+internal/report/markdown.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 9
+  s_0f50ffbbc721fa::t_e6ecc6b1681884 1-8,10-130
+internal/scanner/fs/fs_test.go
+  s_0f50ffbbc721fa::t_d18f2cae2b449e 1-11,15-130
+  s_0f50ffbbc721fa::t_a08c86407889c9 12-14
+internal/model/model_test.go
+  s_0f50ffbbc721fa::t_72559976df215c 1-59
+.goreleaser.yaml
+  s_0f50ffbbc721fa::t_a08c86407889c9 19,23,29-32
+  s_0f50ffbbc721fa::t_6149fd96f92ae0 1-18,20-22,24-28
+internal/detect/ssh.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 10
+  s_0f50ffbbc721fa::t_2e6909f582faf6 1-9,11-57
+internal/detect/config.go
+  s_0f50ffbbc721fa::t_ce83126e15ad9b 1-8,10-328
+  s_0f50ffbbc721fa::t_a08c86407889c9 9
+internal/testutil/testutil.go
+  s_0f50ffbbc721fa::t_707f036630c3fc 1-82
+internal/scanner/source/data/rules.yaml
+  s_0f50ffbbc721fa::t_6af7405a56a0e1 1-123
+README.md
+  s_0f50ffbbc721fa::t_022633ea88ab37 1-29,31-32,34-172
+  s_0f50ffbbc721fa::t_a08c86407889c9 30,33
+internal/cbom/cbom.go
+  s_0f50ffbbc721fa::t_d4b70f8ce866ee 1-19,21-218,225-238,245-246,248-410
+  s_0f50ffbbc721fa::t_80e0e8fd190694 219-224
+  s_0f50ffbbc721fa::t_a08c86407889c9 20
+  s_0f50ffbbc721fa::t_f5440b08dd294c 239-244,247
+internal/scanner/tlsprobe/tlsprobe_test.go
+  s_0f50ffbbc721fa::t_59f8232afc5c81 1-9,13-163
+  s_0f50ffbbc721fa::t_a08c86407889c9 10-12
+internal/detect/detect_test.go
+  s_0f50ffbbc721fa::t_9401bce682ed57 1-13,16-244
+  s_0f50ffbbc721fa::t_a08c86407889c9 14-15
+internal/report/testdata/report.sarif.golden
+  s_0f50ffbbc721fa::t_a08c86407889c9 183-204,208-231,291,391-392,394,397,400,403,406
+  s_0f50ffbbc721fa::t_4ddc973280004d 1-182,205-207,232-290,292-390,393,395-396,398-399,401-402,404-405,407-493
+internal/detect/x509.go
+  s_0f50ffbbc721fa::t_da8299415d9553 1-13,15-98,103-109,111-184
+  s_0f50ffbbc721fa::t_a08c86407889c9 14
+  s_0f50ffbbc721fa::t_c6a30b12cba776 99-102,110
+internal/report/table.go
+  s_0f50ffbbc721fa::t_b2f51ad82e0ea9 39-41
+  s_0f50ffbbc721fa::t_ebce8733d50ae4 1-8,10-38,42-108
+  s_0f50ffbbc721fa::t_a08c86407889c9 9
+internal/report/testdata/report.markdown.golden
+  s_0f50ffbbc721fa::t_4ddc973280004d 1-216
+  s_0f50ffbbc721fa::t_f16568c6775124 217-234
+internal/policy/policy_test.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 9
+  s_0f50ffbbc721fa::t_7872320199e139 1-8,10-86,89-226
+  s_0f50ffbbc721fa::t_132e60caba921d 87-88
+internal/policy/data/policy.yaml
+  s_0f50ffbbc721fa::t_6749a3c1e35305 1-293,314-458
+  s_0f50ffbbc721fa::t_92d9501c3f7671 294-313
+internal/detect/keys.go
+  s_0f50ffbbc721fa::t_14d3896026d007 1-17,19-161
+  s_0f50ffbbc721fa::t_a08c86407889c9 18
+go.mod
+  s_0f50ffbbc721fa::t_a076504abba3bb 8-24,26-34,36-37,39-51
+  s_0f50ffbbc721fa::t_633d3fc7fc235c 2-5,38,52
+  s_0f50ffbbc721fa::t_a08c86407889c9 1,7
+  s_0f50ffbbc721fa::t_361448602b6cd0 35
+  s_0f50ffbbc721fa::t_73365f05e65160 6
+  s_0f50ffbbc721fa::t_b9bb9ec35c4014 25
+internal/scanner/tlsprobe/tlsprobe.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 14-16
+  s_0f50ffbbc721fa::t_d315e8e318e429 1-13,17-180
+internal/scanner/scanner.go
+  s_0f50ffbbc721fa::t_09440510dad0bd 1-7,9-36
+  s_0f50ffbbc721fa::t_a08c86407889c9 8
+internal/cbom/cbom_test.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 10-13
+  s_0f50ffbbc721fa::t_609665d8d1e5ba 1-9,14-87,95-150
+  s_0f50ffbbc721fa::t_f5440b08dd294c 88-94
+internal/report/report_test.go
+  s_0f50ffbbc721fa::t_a08c86407889c9 13-14
+  s_0f50ffbbc721fa::t_110e77b8fe5195 1-12,15-185
+.gitignore
+  s_0f50ffbbc721fa::t_58472defc8de9c 1-5
+LICENSE
+  s_0f50ffbbc721fa::t_1523f06e50009e 1-202
+go.sum
+  s_0f50ffbbc721fa::t_0702a45dabd5d1 1-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bbb4fd5a20c1a38eeb65c343b1f662c467d98a17",
+  "prompts": {},
+  "sessions": {
+    "s_0f50ffbbc721fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64561d07-812c-4611-829e-56456bbd2204",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Anjul Sahu <anjuls@users.noreply.github.com>"
+    }
+  }
+}
