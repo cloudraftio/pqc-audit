@@ -1,0 +1,123 @@
+# Source detection rules. Each rule is a regular expression (Go RE2 syntax)
+# applied line by line to files of the listed languages. A match means the
+# algorithm is *probably* used; all source findings are low confidence.
+rules:
+  # ---------------- Go ----------------
+  - {id: go-md5, languages: [go], pattern: '\bmd5\.(New|Sum)\(', algorithm: MD5, usage: hash}
+  - {id: go-sha1, languages: [go], pattern: '\bsha1\.(New|Sum)\(', algorithm: SHA-1, usage: hash}
+  - {id: go-des, languages: [go], pattern: '\bdes\.NewCipher\(', algorithm: DES, usage: encryption}
+  - {id: go-3des, languages: [go], pattern: '\bdes\.NewTripleDESCipher\(', algorithm: 3DES, usage: encryption}
+  - {id: go-rc4, languages: [go], pattern: '\brc4\.NewCipher\(', algorithm: RC4, usage: encryption}
+  - {id: go-rsa-encrypt, languages: [go], pattern: '\brsa\.(Encrypt|Decrypt)(OAEP|PKCS1v15)\w*\(', algorithm: RSA, usage: encryption}
+  - {id: go-rsa, languages: [go], pattern: '\brsa\.(GenerateKey|SignPKCS1v15|SignPSS|VerifyPKCS1v15|VerifyPSS)\(', algorithm: RSA, usage: signature}
+  - {id: go-ecdsa, languages: [go], pattern: '\becdsa\.(GenerateKey|Sign|SignASN1|Verify|VerifyASN1)\(', algorithm: ECDSA, usage: signature}
+  - {id: go-ed25519, languages: [go], pattern: '\bed25519\.(GenerateKey|Sign|Verify)\(', algorithm: Ed25519, usage: signature}
+  - {id: go-dsa, languages: [go], pattern: '\bdsa\.(GenerateKey|GenerateParameters|Sign|Verify)\(', algorithm: DSA, usage: signature}
+  - {id: go-ecdh, languages: [go], pattern: '\becdh\.(P256|P384|P521)\(\)', algorithm: ECDH, usage: key-exchange}
+  - {id: go-x25519, languages: [go], pattern: '\becdh\.X25519\(\)|\bcurve25519\.(X25519|ScalarMult|ScalarBaseMult)\(', algorithm: X25519, usage: key-exchange}
+  - {id: go-tls-legacy, languages: [go], pattern: 'tls\.Version(TLS10|TLS11|SSL30)\b', algorithm: TLSv1.0, usage: unknown}
+  - {id: go-mlkem, languages: [go], pattern: '\bmlkem\.(GenerateKey|NewDecapsulationKey|NewEncapsulationKey)\w*\(', algorithm: ML-KEM, usage: key-exchange}
+  - {id: go-mldsa, languages: [go], pattern: '\bmldsa\.(GenerateKey|Sign|Verify|New)\w*\(', algorithm: ML-DSA, usage: signature}
+
+  # ---------------- Python ----------------
+  - {id: py-md5, languages: [python], pattern: 'hashlib\.md5\(|\bMD5\.new\(|hashes\.MD5\(', algorithm: MD5, usage: hash}
+  - {id: py-sha1, languages: [python], pattern: 'hashlib\.sha1\(|\bSHA1?\.new\(|hashes\.SHA1\(', algorithm: SHA-1, usage: hash}
+  - {id: py-rsa, languages: [python], pattern: 'rsa\.generate_private_key\(|\bRSA\.(generate|import_key|construct)\(|rsa\.newkeys\(', algorithm: RSA, usage: unknown}
+  - {id: py-ec, languages: [python], pattern: 'ec\.generate_private_key\(|\bECC\.generate\(', algorithm: EC, usage: unknown}
+  - {id: py-ecdh, languages: [python], pattern: 'ec\.ECDH\(\)', algorithm: ECDH, usage: key-exchange}
+  - {id: py-ecdsa, languages: [python], pattern: 'ec\.ECDSA\(|\bSigningKey\.generate\(', algorithm: ECDSA, usage: signature}
+  - {id: py-dsa, languages: [python], pattern: 'dsa\.generate_private_key\(|\bDSA\.generate\(', algorithm: DSA, usage: signature}
+  - {id: py-ed25519, languages: [python], pattern: 'Ed25519PrivateKey\.(generate|from_private_bytes)\(', algorithm: Ed25519, usage: signature}
+  - {id: py-x25519, languages: [python], pattern: 'X25519PrivateKey\.(generate|from_private_bytes)\(', algorithm: X25519, usage: key-exchange}
+  - {id: py-dh, languages: [python], pattern: 'dh\.generate_parameters\(|dh\.DHParameterNumbers\(', algorithm: DH, usage: key-exchange}
+  - {id: py-3des, languages: [python], pattern: 'algorithms\.TripleDES\(|\bDES3\.new\(', algorithm: 3DES, usage: encryption}
+  - {id: py-des, languages: [python], pattern: '\bDES\.new\(', algorithm: DES, usage: encryption}
+  - {id: py-rc4, languages: [python], pattern: '\bARC4\.new\(|algorithms\.ARC4\(', algorithm: RC4, usage: encryption}
+  - {id: py-blowfish, languages: [python], pattern: '\bBlowfish\.new\(|algorithms\.Blowfish\(', algorithm: Blowfish, usage: encryption}
+  - {id: py-ecb, languages: [python], pattern: 'modes\.ECB\(|\bMODE_ECB\b', algorithm: AES-ECB, usage: encryption}
+  - {id: py-tls-legacy, languages: [python], pattern: 'ssl\.PROTOCOL_(SSLv3|TLSv1|TLSv1_1)\b|TLSVersion\.(SSLv3|TLSv1|TLSv1_1)\b', algorithm: TLSv1.0, usage: unknown}
+
+  # ---------------- Java / Kotlin / Scala ----------------
+  - {id: java-md5, languages: [java], pattern: 'getInstance\(\s*"MD5"', algorithm: MD5, usage: hash}
+  - {id: java-sha1, languages: [java], pattern: 'getInstance\(\s*"SHA-?1"', algorithm: SHA-1, usage: hash}
+  - {id: java-sha1-sig, languages: [java], pattern: 'getInstance\(\s*"SHA1with\w+"', algorithm: SHA-1, usage: signature}
+  - {id: java-rsa-keygen, languages: [java], pattern: 'KeyPairGenerator\.getInstance\(\s*"RSA"|KeyFactory\.getInstance\(\s*"RSA"', algorithm: RSA, usage: unknown}
+  - {id: java-rsa-cipher, languages: [java], pattern: 'Cipher\.getInstance\(\s*"RSA', algorithm: RSA, usage: encryption}
+  - {id: java-rsa-sig, languages: [java], pattern: 'Signature\.getInstance\(\s*"\w*with(RSA|RSAandMGF1|RSA/PSS)"|getInstance\(\s*"RSASSA-PSS"', algorithm: RSA, usage: signature}
+  - {id: java-ec-keygen, languages: [java], pattern: 'KeyPairGenerator\.getInstance\(\s*"EC"|KeyFactory\.getInstance\(\s*"EC"', algorithm: EC, usage: unknown}
+  - {id: java-ecdsa, languages: [java], pattern: 'Signature\.getInstance\(\s*"\w*withECDSA', algorithm: ECDSA, usage: signature}
+  - {id: java-ecdh, languages: [java], pattern: 'KeyAgreement\.getInstance\(\s*"(ECDH|X25519|XDH)"', algorithm: ECDH, usage: key-exchange}
+  - {id: java-dh, languages: [java], pattern: 'getInstance\(\s*"(DH|DiffieHellman)"', algorithm: DH, usage: key-exchange}
+  - {id: java-dsa, languages: [java], pattern: 'getInstance\(\s*"(DSA|\w+withDSA)"', algorithm: DSA, usage: signature}
+  - {id: java-eddsa, languages: [java], pattern: 'getInstance\(\s*"(Ed25519|Ed448|EdDSA)"', algorithm: EdDSA, usage: signature}
+  - {id: java-3des, languages: [java], pattern: 'getInstance\(\s*"(DESede|TripleDES)', algorithm: 3DES, usage: encryption}
+  - {id: java-des, languages: [java], pattern: 'getInstance\(\s*"DES["/]', algorithm: DES, usage: encryption}
+  - {id: java-rc4, languages: [java], pattern: 'getInstance\(\s*"(RC4|ARCFOUR)"', algorithm: RC4, usage: encryption}
+  - {id: java-blowfish, languages: [java], pattern: 'getInstance\(\s*"Blowfish', algorithm: Blowfish, usage: encryption}
+  - {id: java-ecb, languages: [java], pattern: 'Cipher\.getInstance\(\s*"AES(/ECB[^"]*)?"\s*[,)]', algorithm: AES-ECB, usage: encryption}
+  - {id: java-tls-legacy, languages: [java], pattern: '"(SSLv3|TLSv1|TLSv1\.1)"', algorithm: TLSv1.0, usage: unknown}
+  - {id: java-mlkem, languages: [java], pattern: 'getInstance\(\s*"ML-KEM', algorithm: ML-KEM, usage: key-exchange}
+  - {id: java-mldsa, languages: [java], pattern: 'getInstance\(\s*"ML-DSA', algorithm: ML-DSA, usage: signature}
+
+  # ---------------- JavaScript / TypeScript ----------------
+  - {id: js-md5, languages: [javascript], pattern: 'create(Hash|Hmac)\(\s*[''"`]md5[''"`]', algorithm: MD5, usage: hash}
+  - {id: js-sha1, languages: [javascript], pattern: 'create(Hash|Hmac)\(\s*[''"`]sha-?1[''"`]|[''"`]SHA-1[''"`]', algorithm: SHA-1, usage: hash}
+  - {id: js-rsa, languages: [javascript], pattern: 'generateKeyPair(Sync)?\(\s*[''"`]rsa(-pss)?[''"`]|[''"`](RSASSA-PKCS1-v1_5|RSA-PSS)[''"`]', algorithm: RSA, usage: signature}
+  - {id: js-rsa-encrypt, languages: [javascript], pattern: '\b(publicEncrypt|privateDecrypt)\(|[''"`]RSA-OAEP[''"`]', algorithm: RSA, usage: encryption}
+  - {id: js-ec, languages: [javascript], pattern: 'generateKeyPair(Sync)?\(\s*[''"`]ec[''"`]', algorithm: EC, usage: unknown}
+  - {id: js-ecdsa, languages: [javascript], pattern: 'name:\s*[''"`]ECDSA[''"`]', algorithm: ECDSA, usage: signature}
+  - {id: js-ed25519, languages: [javascript], pattern: 'generateKeyPair(Sync)?\(\s*[''"`]ed25519[''"`]|name:\s*[''"`]Ed25519[''"`]', algorithm: Ed25519, usage: signature}
+  - {id: js-dsa, languages: [javascript], pattern: 'generateKeyPair(Sync)?\(\s*[''"`]dsa[''"`]', algorithm: DSA, usage: signature}
+  - {id: js-ecdh, languages: [javascript], pattern: '\bcreateECDH\(|name:\s*[''"`](ECDH|X25519)[''"`]|generateKeyPair(Sync)?\(\s*[''"`]x25519[''"`]', algorithm: ECDH, usage: key-exchange}
+  - {id: js-dh, languages: [javascript], pattern: '\b(createDiffieHellman|createDiffieHellmanGroup|getDiffieHellman)\(', algorithm: DH, usage: key-exchange}
+  - {id: js-3des, languages: [javascript], pattern: '[''"`]des-ede3?(-cbc|-ecb)?[''"`]|[''"`]des3[''"`]', algorithm: 3DES, usage: encryption}
+  - {id: js-des, languages: [javascript], pattern: 'createCipher(iv)?\(\s*[''"`]des(-cbc|-ecb)?[''"`]', algorithm: DES, usage: encryption}
+  - {id: js-rc4, languages: [javascript], pattern: 'createCipher(iv)?\(\s*[''"`]rc4[''"`]', algorithm: RC4, usage: encryption}
+  - {id: js-ecb, languages: [javascript], pattern: '[''"`]aes-(128|192|256)-ecb[''"`]', algorithm: AES-ECB, usage: encryption}
+  - {id: js-tls-legacy, languages: [javascript], pattern: '(minVersion|secureProtocol):\s*[''"`](TLSv1|TLSv1\.1|TLSv1_method|TLSv1_1_method|SSLv3_method)[''"`]', algorithm: TLSv1.0, usage: unknown}
+  - {id: js-mlkem, languages: [javascript], pattern: '[''"`]ML-KEM-(512|768|1024)[''"`]|\bml_kem(512|768|1024)\b', algorithm: ML-KEM, usage: key-exchange}
+
+  # ---------------- C / C++ (OpenSSL API) ----------------
+  - {id: c-md5, languages: [c], pattern: '\bMD5(_Init|_Update|_Final)?\(|\bEVP_md5\(', algorithm: MD5, usage: hash}
+  - {id: c-sha1, languages: [c], pattern: '\bSHA1(_Init|_Update|_Final)?\(|\bEVP_sha1\(', algorithm: SHA-1, usage: hash}
+  - {id: c-rsa, languages: [c], pattern: '\bRSA_generate_key(_ex)?\(|\bEVP_PKEY_RSA\b|\bEVP_RSA_gen\(|\bRSA_(sign|verify)\(', algorithm: RSA, usage: unknown}
+  - {id: c-rsa-encrypt, languages: [c], pattern: '\bRSA_(public_encrypt|private_decrypt)\(', algorithm: RSA, usage: encryption}
+  - {id: c-ec, languages: [c], pattern: '\bEC_KEY_(new|generate_key)\w*\(|\bEVP_PKEY_EC\b|\bEVP_EC_gen\(', algorithm: EC, usage: unknown}
+  - {id: c-ecdsa, languages: [c], pattern: '\bECDSA_(sign|verify|do_sign|do_verify)\(', algorithm: ECDSA, usage: signature}
+  - {id: c-ecdh, languages: [c], pattern: '\bECDH_compute_key\(|\bEVP_PKEY_X25519\b', algorithm: ECDH, usage: key-exchange}
+  - {id: c-dh, languages: [c], pattern: '\bDH_(generate_key|generate_parameters\w*|compute_key)\(|\bEVP_PKEY_DH\b', algorithm: DH, usage: key-exchange}
+  - {id: c-dsa, languages: [c], pattern: '\bDSA_(generate_key|generate_parameters\w*|sign|verify)\(|\bEVP_PKEY_DSA\b', algorithm: DSA, usage: signature}
+  - {id: c-ed25519, languages: [c], pattern: '\bEVP_PKEY_ED(25519|448)\b', algorithm: EdDSA, usage: signature}
+  - {id: c-3des, languages: [c], pattern: '\bEVP_des_ede3?\w*\(|\bDES_ede3_\w+\(', algorithm: 3DES, usage: encryption}
+  - {id: c-des, languages: [c], pattern: '\bEVP_des_(cbc|ecb|cfb\d*|ofb)\(|\bDES_(ecb|ncbc|cbc)_encrypt\(', algorithm: DES, usage: encryption}
+  - {id: c-rc4, languages: [c], pattern: '\bEVP_rc4\w*\(|\bRC4(_set_key)?\(', algorithm: RC4, usage: encryption}
+  - {id: c-ecb, languages: [c], pattern: '\bEVP_aes_(128|192|256)_ecb\(', algorithm: AES-ECB, usage: encryption}
+  - {id: c-tls-legacy, languages: [c], pattern: '\b(TLS1_VERSION|TLS1_1_VERSION|SSL3_VERSION)\b|\b(TLSv1|TLSv1_1|SSLv3)_(client_|server_)?method\(', algorithm: TLSv1.0, usage: unknown}
+  - {id: c-mlkem, languages: [c], pattern: '"(ML-KEM-(512|768|1024)|X25519MLKEM768)"', algorithm: ML-KEM, usage: key-exchange}
+  - {id: c-mldsa, languages: [c], pattern: '"ML-DSA-(44|65|87)"', algorithm: ML-DSA, usage: signature}
+
+  # ---------------- Rust ----------------
+  - {id: rs-md5, languages: [rust], pattern: '\bMd5::new\(|\bmd5::compute\(', algorithm: MD5, usage: hash}
+  - {id: rs-sha1, languages: [rust], pattern: '\bSha1::new\(|\bSHA1_FOR_LEGACY_USE_ONLY\b', algorithm: SHA-1, usage: hash}
+  - {id: rs-rsa, languages: [rust], pattern: '\bRsaPrivateKey::(new|from_\w+)\(|\bRsaKeyPair::|\bRsa::generate\(', algorithm: RSA, usage: unknown}
+  - {id: rs-ecdsa, languages: [rust], pattern: '\bEcdsaKeyPair::|\b(p256|p384|k256)::ecdsa::', algorithm: ECDSA, usage: signature}
+  - {id: rs-ed25519, languages: [rust], pattern: '\bEd25519KeyPair::|\bed25519_dalek::', algorithm: Ed25519, usage: signature}
+  - {id: rs-x25519, languages: [rust], pattern: '\bx25519_dalek::|\bagreement::X25519\b|\bEphemeralSecret::', algorithm: X25519, usage: key-exchange}
+  - {id: rs-3des, languages: [rust], pattern: '\bTdesEde[23]\b', algorithm: 3DES, usage: encryption}
+  - {id: rs-rc4, languages: [rust], pattern: '\bRc4::', algorithm: RC4, usage: encryption}
+  - {id: rs-mlkem, languages: [rust], pattern: '\bMlKem(512|768|1024)\b|\bml_kem::', algorithm: ML-KEM, usage: key-exchange}
+  - {id: rs-mldsa, languages: [rust], pattern: '\bMlDsa(44|65|87)\b|\bml_dsa::', algorithm: ML-DSA, usage: signature}
+
+  # ---------------- C# ----------------
+  - {id: cs-md5, languages: [csharp], pattern: '\bMD5\.(Create|HashData)\(|\bMD5CryptoServiceProvider\b', algorithm: MD5, usage: hash}
+  - {id: cs-sha1, languages: [csharp], pattern: '\bSHA1\.(Create|HashData)\(|\bSHA1(Managed|CryptoServiceProvider)\b', algorithm: SHA-1, usage: hash}
+  - {id: cs-rsa, languages: [csharp], pattern: '\bRSA\.Create\(|\bRSACryptoServiceProvider\b|\bRSACng\b', algorithm: RSA, usage: unknown}
+  - {id: cs-ecdsa, languages: [csharp], pattern: '\bECDsa\.Create\(|\bECDsaCng\b', algorithm: ECDSA, usage: signature}
+  - {id: cs-ecdh, languages: [csharp], pattern: '\bECDiffieHellman\.Create\(|\bECDiffieHellmanCng\b', algorithm: ECDH, usage: key-exchange}
+  - {id: cs-dsa, languages: [csharp], pattern: '\bDSA\.Create\(|\bDSACryptoServiceProvider\b', algorithm: DSA, usage: signature}
+  - {id: cs-3des, languages: [csharp], pattern: '\bTripleDES\.Create\(|\bTripleDESCryptoServiceProvider\b', algorithm: 3DES, usage: encryption}
+  - {id: cs-des, languages: [csharp], pattern: '\bDES\.Create\(|\bDESCryptoServiceProvider\b', algorithm: DES, usage: encryption}
+  - {id: cs-ecb, languages: [csharp], pattern: '\bCipherMode\.ECB\b', algorithm: AES-ECB, usage: encryption}
+  - {id: cs-tls-legacy, languages: [csharp], pattern: '\bSslProtocols\.(Ssl3|Tls|Tls11)\b|\bSecurityProtocolType\.(Ssl3|Tls|Tls11)\b', algorithm: TLSv1.0, usage: unknown}
+  - {id: cs-mlkem, languages: [csharp], pattern: '\bMLKem\.\w+\(', algorithm: ML-KEM, usage: key-exchange}
+  - {id: cs-mldsa, languages: [csharp], pattern: '\bMLDsa\.\w+\(', algorithm: ML-DSA, usage: signature}

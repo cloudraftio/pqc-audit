@@ -1,0 +1,5 @@
+/bin/
+/dist/
+/.superpowers/
+pqcaudit-cbom.json
+*.test

@@ -1,0 +1,493 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "ruleId": "CLS-001",
+          "level": "error",
+          "message": {
+            "text": "Legacy SSL/TLS protocol version enabled: ssl_protocols TLSv1. Set `ssl_protocols TLSv1.2 TLSv1.3;` in every `server`/`http` block."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/etc/nginx/nginx.conf"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "quantumStatus": "broken",
+            "severity": "critical"
+          }
+        },
+        {
+          "ruleId": "CLS-003",
+          "level": "error",
+          "message": {
+            "text": "Classically broken algorithm or key size: Ciphers 3des-cbc. Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/etc/ssh/sshd_config"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "quantumStatus": "broken",
+            "severity": "critical"
+          }
+        },
+        {
+          "ruleId": "PQC-001",
+          "level": "error",
+          "message": {
+            "text": "No post-quantum key exchange offered: SSH key exchange configuration. With OpenSSH 9.9 or later set `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256`, or remove the `KexAlgorithms` override on OpenSSH 10 or later, where the hybrid is the default."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/etc/ssh/sshd_config"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "quantumStatus": "neutral",
+            "severity": "high"
+          }
+        },
+        {
+          "ruleId": "PQC-001",
+          "level": "error",
+          "message": {
+            "text": "No post-quantum key exchange offered: TLS endpoint shop.example.test:443. Enable TLS 1.3 with the X25519MLKEM768 group on this endpoint. OpenSSL 3.5 or later offers it by default; Go 1.24 or later enables it by default in crypto/tls unless CurvePreferences is set. Managed load balancers and CDNs: check the provider's post-quantum TLS policy setting."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "shop.example.test:443",
+                  "kind": "service"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "quantumStatus": "neutral",
+            "severity": "high"
+          }
+        },
+        {
+          "ruleId": "CLS-003",
+          "level": "warning",
+          "message": {
+            "text": "Classically broken algorithm or key size: MD5 in go source. Replace it now: AES-256-GCM for encryption, SHA-256 or stronger for hashing, HMAC-SHA-256 for MACs, RSA of at least 3072 bits or ECDSA P-256/P-384 for signatures until post-quantum signatures are available to you. If the use is not security relevant (for example a cache key or checksum), record that and consider a non-cryptographic hash so that audits stop flagging it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cmd/app/cache.go"
+                },
+                "region": {
+                  "startLine": 41
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "low",
+            "quantumStatus": "broken",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "PQC-002",
+          "level": "warning",
+          "message": {
+            "text": "Quantum-vulnerable key exchange or public-key encryption: ECDH in go source. For TLS, use Go 1.24 or later and leave `tls.Config.CurvePreferences` unset so X25519MLKEM768 is negotiated. For application-level key agreement use `crypto/mlkem` (ML-KEM-768), combined with the existing ECDH secret through a KDF if you need a hybrid."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "cmd/app/kex.go"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "low",
+            "quantumStatus": "quantum-vulnerable",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "PQC-002",
+          "level": "warning",
+          "message": {
+            "text": "Quantum-vulnerable key exchange or public-key encryption: RSA in java source. Use the ML-KEM `KEM` API in JDK 24 or later (JEP 496), or Bouncy Castle 1.79 or later on older JDKs."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Crypto.java"
+                },
+                "region": {
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "low",
+            "quantumStatus": "quantum-vulnerable",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "PQC-004",
+          "level": "warning",
+          "message": {
+            "text": "Quantum-vulnerable certificate: certificate shop.example.test. Nothing needs replacing today if the certificate expires before the deadlines, but make the swap cheap: automate issuance and renewal (ACME, cert-manager), keep lifetimes short, and avoid pinning the key algorithm in clients. Move to ML-DSA certificates when your CA and clients support them."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "Secret/shop/web-tls#tls.crt",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "quantumStatus": "quantum-vulnerable",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "PQC-009",
+          "level": "warning",
+          "message": {
+            "text": "Quantum-vulnerable trust anchor (root CA certificate): certificate Example Root CA. Public or vendor root: no local change; keep the trust store package updated so post-quantum roots arrive automatically. Private root you operate: plan a parallel ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) hierarchy and make sure every relying party can receive a new trust anchor without a code change."
+          },
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "ConfigMap/shop/ca#ca.crt",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "quantumStatus": "quantum-vulnerable",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "PQC-009",
+          "level": "warning",
+          "message": {
+            "text": "Quantum-vulnerable trust anchor (root CA certificate): certificate Example Root CA. Public or vendor root: no local change; keep the trust store package updated so post-quantum roots arrive automatically. Private root you operate: plan a parallel ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) hierarchy and make sure every relying party can receive a new trust anchor without a code change."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/etc/ssl/ca.pem"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "quantumStatus": "quantum-vulnerable",
+            "severity": "medium"
+          }
+        },
+        {
+          "ruleId": "FIPS-001",
+          "level": "note",
+          "message": {
+            "text": "Post-quantum algorithm that is not a published NIST standard: KexAlgorithms sntrup761x25519-sha512. Prefer `mlkem768x25519-sha256` (OpenSSH 9.9+) ahead of `sntrup761x25519-sha512` in `KexAlgorithms`."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/etc/ssh/ssh_config"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "medium",
+            "quantumStatus": "hybrid",
+            "severity": "low"
+          }
+        },
+        {
+          "ruleId": "PQC-006",
+          "level": "note",
+          "message": {
+            "text": "Cryptographic library or runtime without post-quantum support: Go toolchain 1.21. Upgrade to a release with ML-KEM/ML-DSA support: OpenSSL 3.5+, Go 1.24+, JDK 24+, Bouncy Castle 1.79+, or the equivalent for this library."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "go.mod"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "properties": {
+            "confidence": "high",
+            "quantumStatus": "",
+            "severity": "low"
+          }
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/cloudraftio/pqc-audit",
+          "name": "pqcaudit",
+          "rules": [
+            {
+              "id": "CLS-001",
+              "name": "CLS-001",
+              "shortDescription": {
+                "text": "Legacy SSL/TLS protocol version enabled"
+              },
+              "fullDescription": {
+                "text": "SSL 2.0/3.0 and TLS 1.0/1.1 have known practical attacks and are disallowed by NIST SP 800-52 Rev. 2. They also cannot negotiate post-quantum key exchange."
+              },
+              "help": {
+                "text": "Disable every protocol version below TLS 1.2 and enable TLS 1.3."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "CLS-003",
+              "name": "CLS-003",
+              "shortDescription": {
+                "text": "Classically broken algorithm or key size"
+              },
+              "fullDescription": {
+                "text": "This algorithm or key size can be attacked with classical computers today and is disallowed or deprecated by NIST. It should be removed regardless of any post-quantum plan."
+              },
+              "help": {
+                "text": "Replace it now: AES-256-GCM for encryption, SHA-256 or stronger for hashing, HMAC-SHA-256 for MACs, RSA of at least 3072 bits or ECDSA P-256/P-384 for signatures until post-quantum signatures are available to you. If the use is not security relevant (for example a cache key or checksum), record that and consider a non-cryptographic hash so that audits stop flagging it."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "PQC-001",
+              "name": "PQC-001",
+              "shortDescription": {
+                "text": "No post-quantum key exchange offered"
+              },
+              "fullDescription": {
+                "text": "Sessions are established with quantum-vulnerable key exchange only. Traffic recorded today can be decrypted once a cryptographically relevant quantum computer exists (\"harvest now, decrypt later\"). NIST IR 8547 deprecates classical key establishment after 2030 and disallows it after 2035, and notes that application guidance may require earlier migration for exactly this reason."
+              },
+              "help": {
+                "text": "Enable a hybrid ML-KEM key exchange group (X25519MLKEM768) alongside the classical groups, keeping the classical ones for clients that cannot do hybrid yet."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "PQC-002",
+              "name": "PQC-002",
+              "shortDescription": {
+                "text": "Quantum-vulnerable key exchange or public-key encryption"
+              },
+              "fullDescription": {
+                "text": "RSA, Diffie-Hellman and elliptic-curve key establishment are broken by Shor's algorithm. Data protected by them today is exposed to \"harvest now, decrypt later\". Deprecated after 2030 and disallowed after 2035 (NIST IR 8547, Table 4)."
+              },
+              "help": {
+                "text": "Replace with ML-KEM (FIPS 203), normally as a hybrid such as X25519MLKEM768 during the transition. ML-KEM-768 is NIST's recommended default parameter set."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "PQC-009",
+              "name": "PQC-009",
+              "shortDescription": {
+                "text": "Quantum-vulnerable trust anchor (root CA certificate)"
+              },
+              "fullDescription": {
+                "text": "A self-signed CA certificate (trust anchor) with a key algorithm NIST deprecates after 2030 and disallows after 2035 (IR 8547, Table 2). Public roots in system trust stores are replaced by CA and OS vendors, not locally; roots of private CAs you operate need a migration plan, and they take the longest to replace."
+              },
+              "help": {
+                "text": "Public or vendor root: no local change; keep the trust store package updated so post-quantum roots arrive automatically. Private root you operate: plan a parallel ML-DSA (FIPS 204) or SLH-DSA (FIPS 205) hierarchy and make sure every relying party can receive a new trust anchor without a code change."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "PQC-004",
+              "name": "PQC-004",
+              "shortDescription": {
+                "text": "Quantum-vulnerable certificate"
+              },
+              "fullDescription": {
+                "text": "RSA, ECDSA and EdDSA signatures can be forged by a quantum attacker. Unlike key exchange this is not retroactive, so the risk begins when such a computer exists; NIST deprecates these algorithms after 2030 and disallows them after 2035 (IR 8547, Table 2)."
+              },
+              "help": {
+                "text": "Nothing needs replacing today if the certificate expires before the deadlines, but make the swap cheap: automate issuance and renewal (ACME, cert-manager), keep lifetimes short, and avoid pinning the key algorithm in clients. Move to ML-DSA certificates when your CA and clients support them."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "PQC-006",
+              "name": "PQC-006",
+              "shortDescription": {
+                "text": "Cryptographic library or runtime without post-quantum support"
+              },
+              "fullDescription": {
+                "text": "This version cannot perform ML-KEM or ML-DSA, so the application cannot adopt post-quantum algorithms without an upgrade."
+              },
+              "help": {
+                "text": "Upgrade to a release with ML-KEM/ML-DSA support: OpenSSL 3.5+, Go 1.24+, JDK 24+, Bouncy Castle 1.79+, or the equivalent for this library."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            },
+            {
+              "id": "FIPS-001",
+              "name": "FIPS-001",
+              "shortDescription": {
+                "text": "Post-quantum algorithm that is not a published NIST standard"
+              },
+              "fullDescription": {
+                "text": "The algorithm resists known quantum attacks but is not (or not yet) a NIST standard: either pre-standard (Kyber, Dilithium, SPHINCS+), selected but unpublished (FN-DSA, HQC), or outside the NIST process (NTRU Prime, FrodoKEM, Classic McEliece). It cannot be used where FIPS-approved cryptography is required, and pre-standard versions do not interoperate with the final standards."
+              },
+              "help": {
+                "text": "Where NIST alignment is required, move to ML-KEM (FIPS 203), ML-DSA (FIPS 204) or SLH-DSA (FIPS 205). A hybrid stays acceptable as long as one component is an approved scheme."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "security-severity": "3.0",
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ]
+              }
+            }
+          ],
+          "version": "0.1.0-test"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

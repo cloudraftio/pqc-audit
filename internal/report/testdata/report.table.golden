@@ -1,0 +1,86 @@
+pqcaudit 0.1.0-test — policy "nist", standards verified 2026-12-03
+Targets: fs:/etc, source:., tls:shop.example.test:443, k8s:https://cluster.example.test
+Assets:  12   Findings: 2 critical, 2 high, 5 medium, 2 low, 1 info
+
+CRITICAL CLS-001  Legacy SSL/TLS protocol version enabled  (1 asset)
+  - ssl_protocols TLSv1
+      /etc/nginx/nginx.conf:12
+  Fix: Set `ssl_protocols TLSv1.2 TLSv1.3;` in every `server`/`http` block.
+
+CRITICAL CLS-003  Classically broken algorithm or key size  (1 asset)
+  - Ciphers 3des-cbc
+      /etc/ssh/sshd_config:4
+  Fix: Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and
+  `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user
+  keys with Ed25519 keys.
+
+HIGH     PQC-001  No post-quantum key exchange offered  (2 assets)
+  - SSH key exchange configuration
+      /etc/ssh/sshd_config:3
+  - TLS endpoint shop.example.test:443
+      shop.example.test:443
+  Fix (sshd): With OpenSSH 9.9 or later set `KexAlgorithms
+  mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256`, or remove the
+  `KexAlgorithms` override on OpenSSH 10 or later, where the hybrid is the default.
+  Fix (tls): Enable TLS 1.3 with the X25519MLKEM768 group on this endpoint. OpenSSL 3.5 or
+  later offers it by default; Go 1.24 or later enables it by default in crypto/tls unless
+  CurvePreferences is set. Managed load balancers and CDNs: check the provider's post-quantum
+  TLS policy setting.
+
+MEDIUM   CLS-003  Classically broken algorithm or key size  (1 asset)
+  - MD5 in go source
+      cmd/app/cache.go:41 (sum := md5.Sum(key))
+  Fix: Replace it now: AES-256-GCM for encryption, SHA-256 or stronger for hashing,
+  HMAC-SHA-256 for MACs, RSA of at least 3072 bits or ECDSA P-256/P-384 for signatures until
+  post-quantum signatures are available to you. If the use is not security relevant (for
+  example a cache key or checksum), record that and consider a non-cryptographic hash so that
+  audits stop flagging it.
+
+MEDIUM   PQC-002  Quantum-vulnerable key exchange or public-key encryption  (2 assets)
+  - ECDH in go source
+      cmd/app/kex.go:9
+  - RSA in java source
+      src/Crypto.java:20
+  Fix (go): For TLS, use Go 1.24 or later and leave `tls.Config.CurvePreferences` unset so
+  X25519MLKEM768 is negotiated. For application-level key agreement use `crypto/mlkem`
+  (ML-KEM-768), combined with the existing ECDH secret through a KDF if you need a hybrid.
+  Fix (java): Use the ML-KEM `KEM` API in JDK 24 or later (JEP 496), or Bouncy Castle 1.79 or
+  later on older JDKs.
+
+MEDIUM   PQC-004  Quantum-vulnerable certificate  (1 asset)
+  - certificate shop.example.test
+      Secret/shop/web-tls#tls.crt (serves shop.example.test)
+  Fix: Nothing needs replacing today if the certificate expires before the deadlines, but make
+  the swap cheap: automate issuance and renewal (ACME, cert-manager), keep lifetimes short, and
+  avoid pinning the key algorithm in clients. Move to ML-DSA certificates when your CA and
+  clients support them.
+
+MEDIUM   PQC-009  Quantum-vulnerable trust anchor (root CA certificate)  (1 asset)
+  - certificate Example Root CA
+      ConfigMap/shop/ca#ca.crt; /etc/ssl/ca.pem:1
+  Fix: Public or vendor root: no local change; keep the trust store package updated so
+  post-quantum roots arrive automatically. Private root you operate: plan a parallel ML-DSA
+  (FIPS 204) or SLH-DSA (FIPS 205) hierarchy and make sure every relying party can receive a
+  new trust anchor without a code change.
+
+LOW      FIPS-001  Post-quantum algorithm that is not a published NIST standard  (1 asset)
+  - KexAlgorithms sntrup761x25519-sha512
+      /etc/ssh/ssh_config:2
+  Fix: Prefer `mlkem768x25519-sha256` (OpenSSH 9.9+) ahead of `sntrup761x25519-sha512` in
+  `KexAlgorithms`.
+
+LOW      PQC-006  Cryptographic library or runtime without post-quantum support  (1 asset)
+  - Go toolchain 1.21
+      go.mod:3
+  Fix: Upgrade to a release with ML-KEM/ML-DSA support: OpenSSL 3.5+, Go 1.24+, JDK 24+, Bouncy
+  Castle 1.79+, or the equivalent for this library.
+
+1 informational finding(s) not shown (use --format json or markdown).
+
+Assets by quantum status: broken 3, hybrid 1, neutral 2, quantum-safe 1, quantum-vulnerable 4
+
+Not scanned (1):
+  - /etc/ssl/private: not readable: permission denied
+
+This report covers only what was scanned. An absence of findings is not evidence that a system
+is ready for post-quantum cryptography.

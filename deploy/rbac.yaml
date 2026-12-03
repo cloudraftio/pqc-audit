@@ -1,0 +1,51 @@
+# Read-only access for pqcaudit. It lists TLS Secrets but only parses
+# tls.crt and ca.crt; tls.key is never read. Remove the secrets rule if you
+# do not want pqcaudit to see Secrets at all — the scan then reports a gap
+# and continues.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pqcaudit
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pqcaudit
+  namespace: pqcaudit
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pqcaudit-read
+rules:
+  - apiGroups: [""]
+    resources: [secrets, configmaps]
+    verbs: [list]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations]
+    verbs: [list]
+  - apiGroups: [apiregistration.k8s.io]
+    resources: [apiservices]
+    verbs: [list]
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [list]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pqcaudit-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pqcaudit-read
+subjects:
+  - kind: ServiceAccount
+    name: pqcaudit
+    namespace: pqcaudit

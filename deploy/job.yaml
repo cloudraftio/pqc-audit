@@ -1,0 +1,37 @@
+# One-off in-cluster scan. Apply rbac.yaml first, then:
+#   kubectl apply -f deploy/job.yaml
+#   kubectl -n pqcaudit logs job/pqcaudit
+# The report goes to the job log as Markdown. Mount a volume at /out to keep
+# the CBOM.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pqcaudit
+  namespace: pqcaudit
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      serviceAccountName: pqcaudit
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: pqcaudit
+          image: ghcr.io/cloudraftio/pqcaudit:latest
+          args: ["scan", "--k8s", "--format", "markdown", "--cbom", "/out/pqcaudit-cbom.json"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: out, mountPath: /out}
+      volumes:
+        - name: out
+          emptyDir: {}

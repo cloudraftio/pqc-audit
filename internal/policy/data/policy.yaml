@@ -1,0 +1,458 @@
+# pqc-audit embedded policy.
+#
+# status (quantum axis):
+#   broken             insecure against classical attackers today
+#   weak               below current classical guidance, not practically broken
+#   quantum-vulnerable broken by a cryptographically relevant quantum computer
+#   hybrid             classical + post-quantum combined
+#   quantum-safe       no known quantum attack below the stated category
+#   neutral            safety depends on how it is configured (protocols)
+# nist (approval axis):
+#   approved | deprecated | disallowed | pending | not-approved
+# category: NIST PQ security category 1-5 where one applies.
+version: 1
+profile: nist
+verified: "2026-12-03"
+timeline:
+  deprecate_after: 2030   # NIST IR 8547 (final, 2026-10-27) Tables 2 and 4
+  disallow_after: 2035
+
+references:
+  FIPS203: "FIPS 203, ML-KEM — https://csrc.nist.gov/pubs/fips/203/final"
+  FIPS204: "FIPS 204, ML-DSA — https://csrc.nist.gov/pubs/fips/204/final"
+  FIPS205: "FIPS 205, SLH-DSA — https://csrc.nist.gov/pubs/fips/205/final"
+  SP800208: "NIST SP 800-208, stateful hash-based signatures — https://csrc.nist.gov/pubs/sp/800/208/final"
+  IR8547: "NIST IR 8547, Transition to Post-Quantum Cryptography Standards (final, October 2026) — https://csrc.nist.gov/pubs/ir/8547/final"
+  SP800131A: "NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths — https://csrc.nist.gov/pubs/sp/800/131/a/r2/final"
+  SP80057: "NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management — https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+  SP80052: "NIST SP 800-52 Rev. 2, Guidelines for TLS Implementations — https://csrc.nist.gov/pubs/sp/800/52/r2/final"
+  SP800227: "NIST SP 800-227, Recommendations for Key-Encapsulation Mechanisms — https://csrc.nist.gov/pubs/sp/800/227/final"
+  FIPS1865: "FIPS 186-5, Digital Signature Standard — https://csrc.nist.gov/pubs/fips/186-5/final"
+
+algorithms:
+  # ---- quantum-vulnerable public-key ----
+  - {name: RSA, primitive: public-key, status: quantum-vulnerable, nist: approved, min_bits: 2048,
+     aliases: [rsaEncryption, RSASSA-PSS, RSA-PSS, RSA-OAEP, rsa-sha2-256, rsa-sha2-512, rsa-sha2-256-cert-v01, rsa-sha2-512-cert-v01]}
+  - {name: RSA-KEX, primitive: key-exchange, status: quantum-vulnerable, nist: approved,
+     note: "Static RSA key transport: no forward secrecy."}
+  - {name: DH, primitive: key-exchange, status: quantum-vulnerable, nist: approved, min_bits: 2048,
+     aliases: [DHE, FFDH, Diffie-Hellman, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192,
+               diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512,
+               diffie-hellman-group-exchange-sha256]}
+  - {name: ECDH, primitive: key-exchange, status: quantum-vulnerable, nist: approved,
+     aliases: [ECDHE, secp256r1, prime256v1, P-256, CurveP256, secp384r1, P-384, CurveP384, secp521r1, P-521, CurveP521,
+               ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521]}
+  - {name: ECDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
+     aliases: [ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521,
+               sk-ecdsa-sha2-nistp256, ecdsa-sha2-nistp256-cert-v01, ecdsa-sha2-nistp384-cert-v01, ecdsa-sha2-nistp521-cert-v01]}
+  - {name: EC, primitive: public-key, status: quantum-vulnerable, nist: approved, aliases: [ECC, elliptic-curve]}
+  - {name: EdDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
+     aliases: [Ed25519, Ed448, ssh-ed25519, sk-ssh-ed25519, ssh-ed25519-cert-v01]}
+  - {name: X25519, primitive: key-exchange, status: quantum-vulnerable, nist: not-approved,
+     aliases: [Curve25519, curve25519-sha256, X448],
+     note: "Not specified in SP 800-56A; acceptable only as the non-approved half of a hybrid."}
+  - {name: ElGamal, primitive: public-key, status: quantum-vulnerable, nist: not-approved}
+
+  # ---- classically broken ----
+  - {name: DSA, primitive: signature, status: broken, nist: disallowed, aliases: [ssh-dss, DSS],
+     note: "FIPS 186-5 removed DSA for signature generation."}
+  - {name: RSA-SHA1, primitive: signature, status: broken, nist: disallowed, aliases: [ssh-rsa, ssh-rsa-cert-v01, sha1WithRSAEncryption]}
+  - {name: DH-SHA1, primitive: key-exchange, status: broken, nist: disallowed,
+     aliases: [diffie-hellman-group1-sha1, diffie-hellman-group14-sha1, diffie-hellman-group-exchange-sha1]}
+  - {name: MD5, primitive: hash, status: broken, nist: disallowed, aliases: [HMAC-MD5, hmac-md5-96, hmac-md5-etm, hmac-md5-96-etm]}
+  - {name: MD4, primitive: hash, status: broken, nist: disallowed}
+  - {name: MD2, primitive: hash, status: broken, nist: disallowed}
+  - {name: SHA-1, primitive: hash, status: broken, nist: deprecated, aliases: [SHA1],
+     note: "Collisions are practical. Deprecated; disallowed in FIPS-validated modules after 2030."}
+  - {name: DES, primitive: block-cipher, status: broken, nist: disallowed, aliases: [DES-CBC, des-cbc-crc, des-cbc-md5]}
+  - {name: 3DES, primitive: block-cipher, status: broken, nist: disallowed,
+     aliases: [TripleDES, Triple-DES, DESede, DES-EDE3, DES-EDE3-CBC, DES-CBC3, 3des-cbc, TDEA, TDES]}
+  - {name: RC4, primitive: stream-cipher, status: broken, nist: disallowed, aliases: [ARC4, arcfour, arcfour128, arcfour256, ARCFOUR]}
+  - {name: RC2, primitive: block-cipher, status: broken, nist: disallowed}
+  - {name: Blowfish, primitive: block-cipher, status: broken, nist: not-approved, aliases: [blowfish-cbc, BF-CBC]}
+  - {name: CAST5, primitive: block-cipher, status: broken, nist: not-approved, aliases: [cast128-cbc]}
+  - {name: IDEA, primitive: block-cipher, status: broken, nist: not-approved}
+  - {name: "NULL", primitive: cipher, status: broken, nist: disallowed, aliases: [eNULL, aNULL, none]}
+  - {name: EXPORT, primitive: cipher, status: broken, nist: disallowed, aliases: [EXP, EXPORT40, EXPORT56]}
+  - {name: SSLv2, primitive: protocol, status: broken, nist: disallowed, aliases: ["SSL 2.0"]}
+  - {name: SSLv3, primitive: protocol, status: broken, nist: disallowed, aliases: ["SSL 3.0"]}
+  - {name: TLSv1.0, primitive: protocol, status: broken, nist: disallowed, aliases: [TLSv1, "TLS 1.0", TLS1.0]}
+  - {name: TLSv1.1, primitive: protocol, status: broken, nist: disallowed, aliases: ["TLS 1.1", TLS1.1]}
+
+  # ---- classically weak ----
+  - {name: SHA-224, primitive: hash, status: weak, nist: deprecated, aliases: [SHA224, SHA-512/224, SHA3-224],
+     note: "112-bit collision strength; 112-bit primitives are disallowed in 2030."}
+  - {name: HMAC-SHA1, primitive: mac, status: weak, nist: deprecated, aliases: [hmac-sha1-96, hmac-sha1-etm, hmac-sha1-96-etm]}
+  - {name: AES-ECB, primitive: block-cipher-mode, status: weak, nist: approved, aliases: [ECB, AES-128-ECB, AES-192-ECB, AES-256-ECB],
+     note: "ECB leaks plaintext structure; SP 800-131A Rev. 3 (draft) proposes retiring it for confidentiality."}
+  - {name: UMAC-64, primitive: mac, status: weak, nist: not-approved, aliases: [umac-64-etm]}
+
+  # ---- protocols whose safety depends on configuration ----
+  - {name: TLSv1.2, primitive: protocol, status: neutral, nist: approved, aliases: ["TLS 1.2", TLS1.2]}
+  - {name: TLSv1.3, primitive: protocol, status: neutral, nist: approved, aliases: ["TLS 1.3", TLS1.3]}
+  - {name: TLS, primitive: protocol, status: neutral, nist: approved}
+  - {name: SSH, primitive: protocol, status: neutral, nist: approved}
+
+  # ---- hybrid key establishment ----
+  - {name: X25519MLKEM768, primitive: key-exchange, status: hybrid, nist: approved, category: 3,
+     aliases: [mlkem768x25519-sha256, X25519-MLKEM768],
+     note: "ML-KEM-768 is the approved component (IR 8547 Sec. 4.1.2, SP 800-227)."}
+  - {name: SecP256r1MLKEM768, primitive: key-exchange, status: hybrid, nist: approved, category: 3, aliases: [mlkem768nistp256-sha256]}
+  - {name: SecP384r1MLKEM1024, primitive: key-exchange, status: hybrid, nist: approved, category: 5, aliases: [mlkem1024nistp384-sha384]}
+  - {name: sntrup761x25519, primitive: key-exchange, status: hybrid, nist: not-approved, aliases: [sntrup761x25519-sha512],
+     note: "Streamlined NTRU Prime is not a NIST-standardised KEM."}
+  - {name: X25519Kyber768Draft00, primitive: key-exchange, status: hybrid, nist: not-approved, aliases: [x25519_kyber768, X25519Kyber768],
+     note: "Pre-standard Kyber; superseded by X25519MLKEM768."}
+
+  # ---- post-quantum ----
+  - {name: ML-KEM, primitive: kem, status: quantum-safe, nist: approved, aliases: [MLKEM]}
+  - {name: ML-KEM-512, primitive: kem, status: quantum-safe, nist: approved, category: 1, aliases: [MLKEM512]}
+  - {name: ML-KEM-768, primitive: kem, status: quantum-safe, nist: approved, category: 3, aliases: [MLKEM768]}
+  - {name: ML-KEM-1024, primitive: kem, status: quantum-safe, nist: approved, category: 5, aliases: [MLKEM1024]}
+  - {name: ML-DSA, primitive: signature, status: quantum-safe, nist: approved, aliases: [MLDSA]}
+  - {name: ML-DSA-44, primitive: signature, status: quantum-safe, nist: approved, category: 2, aliases: [MLDSA44]}
+  - {name: ML-DSA-65, primitive: signature, status: quantum-safe, nist: approved, category: 3, aliases: [MLDSA65]}
+  - {name: ML-DSA-87, primitive: signature, status: quantum-safe, nist: approved, category: 5, aliases: [MLDSA87]}
+  - {name: SLH-DSA, primitive: signature, status: quantum-safe, nist: approved, aliases: [SLHDSA]}
+  - {name: LMS, primitive: signature, status: quantum-safe, nist: approved, aliases: [HSS, HSS-LMS]}
+  - {name: XMSS, primitive: signature, status: quantum-safe, nist: approved, aliases: [XMSSMT, XMSS-MT]}
+  - {name: FN-DSA, primitive: signature, status: quantum-safe, nist: pending, aliases: [Falcon, Falcon-512, Falcon-1024],
+     note: "Selected by NIST (FIPS 206); not in the approved table of IR 8547."}
+  - {name: HQC, primitive: kem, status: quantum-safe, nist: pending,
+     note: "Selected for standardisation; becomes approved once the standard is published."}
+  - {name: Kyber, primitive: kem, status: quantum-safe, nist: not-approved, aliases: [Kyber512, Kyber768, Kyber1024, CRYSTALS-Kyber],
+     note: "Pre-standard; not interoperable with ML-KEM."}
+  - {name: Dilithium, primitive: signature, status: quantum-safe, nist: not-approved, aliases: [Dilithium2, Dilithium3, Dilithium5, CRYSTALS-Dilithium],
+     note: "Pre-standard; not interoperable with ML-DSA."}
+  - {name: SPHINCS+, primitive: signature, status: quantum-safe, nist: not-approved, aliases: [SPHINCSPlus],
+     note: "Pre-standard; superseded by SLH-DSA."}
+  - {name: FrodoKEM, primitive: kem, status: quantum-safe, nist: not-approved}
+  - {name: Classic-McEliece, primitive: kem, status: quantum-safe, nist: not-approved, aliases: [McEliece]}
+  - {name: BIKE, primitive: kem, status: quantum-safe, nist: not-approved}
+  - {name: NTRU, primitive: kem, status: quantum-safe, nist: not-approved, aliases: [sntrup761]}
+
+  # ---- symmetric, hash, MAC, KDF ----
+  - {name: AES, primitive: block-cipher, status: quantum-safe, nist: approved, category: 1,
+     note: "Key size not determined; AES-128 is category 1, AES-256 category 5."}
+  - {name: AES-128, primitive: block-cipher, status: quantum-safe, nist: approved, category: 1,
+     aliases: [AES128, AES-128-GCM, AES-128-CBC, AES-128-CTR, AES-128-CCM, AES-128-CFB, AES-128-OFB, aes128-gcm, AES128-GCM-SHA256]}
+  - {name: AES-192, primitive: block-cipher, status: quantum-safe, nist: approved, category: 3,
+     aliases: [AES192, AES-192-GCM, AES-192-CBC, AES-192-CTR, AES-192-CCM]}
+  - {name: AES-256, primitive: block-cipher, status: quantum-safe, nist: approved, category: 5,
+     aliases: [AES256, AES-256-GCM, AES-256-CBC, AES-256-CTR, AES-256-CCM, AES-256-CFB, AES-256-OFB, AES256-GCM-SHA384]}
+  - {name: ChaCha20-Poly1305, primitive: aead, status: quantum-safe, nist: not-approved, category: 5, aliases: [ChaCha20, CHACHA20_POLY1305, XChaCha20-Poly1305]}
+  - {name: Camellia, primitive: block-cipher, status: quantum-safe, nist: not-approved, aliases: [CAMELLIA128, CAMELLIA256]}
+  - {name: ARIA, primitive: block-cipher, status: quantum-safe, nist: not-approved}
+  - {name: SM4, primitive: block-cipher, status: quantum-safe, nist: not-approved}
+  - {name: SHA-256, primitive: hash, status: quantum-safe, nist: approved, category: 2, aliases: [SHA256, SHA-512/256, SHA3-256]}
+  - {name: SHA-384, primitive: hash, status: quantum-safe, nist: approved, category: 4, aliases: [SHA384, SHA3-384]}
+  - {name: SHA-512, primitive: hash, status: quantum-safe, nist: approved, category: 5, aliases: [SHA512, SHA3-512]}
+  - {name: SHAKE, primitive: xof, status: quantum-safe, nist: approved, aliases: [SHAKE128, SHAKE256]}
+  - {name: BLAKE2, primitive: hash, status: quantum-safe, nist: not-approved, aliases: [BLAKE2b, BLAKE2s, BLAKE3]}
+  - {name: HMAC-SHA256, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-256, hmac-sha2-256-etm]}
+  - {name: HMAC-SHA512, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-512, hmac-sha2-512-etm, HMAC-SHA384]}
+  - {name: UMAC-128, primitive: mac, status: quantum-safe, nist: not-approved, aliases: [umac-128-etm]}
+  - {name: Poly1305, primitive: mac, status: quantum-safe, nist: not-approved}
+  - {name: PBKDF2, primitive: kdf, status: quantum-safe, nist: approved}
+  - {name: HKDF, primitive: kdf, status: quantum-safe, nist: approved}
+  - {name: bcrypt, primitive: kdf, status: quantum-safe, nist: not-approved}
+  - {name: scrypt, primitive: kdf, status: quantum-safe, nist: not-approved}
+  - {name: Argon2, primitive: kdf, status: quantum-safe, nist: not-approved, aliases: [Argon2id, Argon2i, Argon2d]}
+
+# Rules are evaluated in order. For each asset, only the first matching rule
+# in each class produces a finding, so the most specific rules come first.
+rules:
+  # ---------------- classical ----------------
+  - id: CLS-001
+    class: classical
+    title: Legacy SSL/TLS protocol version enabled
+    severity: critical
+    match: {algorithm: [SSLv2, SSLv3, TLSv1.0, TLSv1.1]}
+    rationale: >-
+      SSL 2.0/3.0 and TLS 1.0/1.1 have known practical attacks and are
+      disallowed by NIST SP 800-52 Rev. 2. They also cannot negotiate
+      post-quantum key exchange.
+    references: [SP80052, SP800131A]
+    remediation:
+      default: Disable every protocol version below TLS 1.2 and enable TLS 1.3.
+      contexts:
+        nginx: "Set `ssl_protocols TLSv1.2 TLSv1.3;` in every `server`/`http` block."
+        apache: "Set `SSLProtocol -all +TLSv1.2 +TLSv1.3`."
+        haproxy: "Set `ssl-default-bind-options ssl-min-ver TLSv1.2`."
+        openssl: "Set `MinProtocol = TLSv1.2` in the system default section of openssl.cnf."
+        tls: "Reconfigure the server so it refuses handshakes below TLS 1.2, and enable TLS 1.3."
+
+  - id: CLS-002
+    class: classical
+    title: Certificate signed with a broken hash function
+    severity: critical
+    match: {kind: [certificate], self_signed: false, props: {sig_hash: [SHA-1, MD5, MD2]}}
+    rationale: >-
+      Collisions against MD5 and SHA-1 are practical, which allows certificate
+      forgery. SHA-1 is deprecated for all uses and disallowed for signature
+      generation.
+    references: [SP800131A, IR8547]
+    remediation:
+      default: Reissue the certificate with a SHA-256 or stronger signature. Replace the issuing CA if it can only sign with SHA-1.
+
+  - id: CLS-003
+    class: classical
+    title: Classically broken algorithm or key size
+    severity: critical
+    match: {status: [broken]}
+    rationale: >-
+      This algorithm or key size can be attacked with classical computers
+      today and is disallowed or deprecated by NIST. It should be removed
+      regardless of any post-quantum plan.
+    references: [SP800131A, SP80057]
+    remediation:
+      default: >-
+        Replace it now: AES-256-GCM for encryption, SHA-256 or stronger for
+        hashing, HMAC-SHA-256 for MACs, RSA of at least 3072 bits or ECDSA
+        P-256/P-384 for signatures until post-quantum signatures are
+        available to you. If the use is not security relevant (for example a
+        cache key or checksum), record that and consider a non-cryptographic
+        hash so that audits stop flagging it.
+      contexts:
+        sshd: "Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys."
+        ssh: "Remove the algorithm from the client's `KexAlgorithms`, `Ciphers`, `MACs` and `HostKeyAlgorithms`."
+        nginx: "Remove the cipher from `ssl_ciphers`; a safe baseline is `ECDHE+AESGCM:ECDHE+CHACHA20`."
+        apache: "Remove the cipher from `SSLCipherSuite`; a safe baseline is `ECDHE+AESGCM:ECDHE+CHACHA20`."
+        haproxy: "Remove the cipher from `ssl-default-bind-ciphers`."
+
+  - id: CLS-004
+    class: classical
+    title: Classically weak algorithm or mode
+    severity: low
+    match: {status: [weak]}
+    rationale: >-
+      Below current NIST guidance though not practically broken. 112-bit
+      primitives are disallowed in 2030 and SHA-1 based constructions are
+      deprecated.
+    references: [SP800131A, IR8547]
+    remediation:
+      default: Move to a 128-bit or stronger primitive (SHA-256+, HMAC-SHA-256+) and an authenticated mode such as AES-GCM instead of ECB.
+
+  # ---------------- quantum ----------------
+  - id: PQC-001
+    class: quantum
+    title: No post-quantum key exchange offered
+    severity: high
+    match: {kind: [protocol], props: {pq_hybrid: ["false"]}}
+    rationale: >-
+      Sessions are established with quantum-vulnerable key exchange only.
+      Traffic recorded today can be decrypted once a cryptographically
+      relevant quantum computer exists ("harvest now, decrypt later"). NIST
+      IR 8547 deprecates classical key establishment after 2030 and disallows
+      it after 2035, and notes that application guidance may require earlier
+      migration for exactly this reason.
+    references: [IR8547, FIPS203, SP800227]
+    remediation:
+      default: Enable a hybrid ML-KEM key exchange group (X25519MLKEM768) alongside the classical groups, keeping the classical ones for clients that cannot do hybrid yet.
+      contexts:
+        tls: >-
+          Enable TLS 1.3 with the X25519MLKEM768 group on this endpoint.
+          OpenSSL 3.5 or later offers it by default; Go 1.24 or later enables
+          it by default in crypto/tls unless CurvePreferences is set. Managed
+          load balancers and CDNs: check the provider's post-quantum TLS
+          policy setting.
+        nginx: "Build/run against OpenSSL 3.5 or later, enable TLS 1.3, and set `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`."
+        apache: "Run against OpenSSL 3.5 or later, enable TLS 1.3, and set `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1`."
+        haproxy: "Run against OpenSSL 3.5 or later and set `ssl-default-bind-curves X25519MLKEM768:X25519:P-256`."
+        openssl: "With OpenSSL 3.5 or later set `Groups = X25519MLKEM768:X25519:prime256v1` in the system default section, or remove the `Groups` override so the library default (which includes X25519MLKEM768) applies."
+        sshd: "With OpenSSH 9.9 or later set `KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256`, or remove the `KexAlgorithms` override on OpenSSH 10 or later, where the hybrid is the default."
+        ssh: "With OpenSSH 9.9 or later put `mlkem768x25519-sha256` first in `KexAlgorithms`, or remove the override."
+
+  - id: PQC-002
+    class: quantum
+    title: Quantum-vulnerable key exchange or public-key encryption
+    severity: high
+    match: {status: [quantum-vulnerable], usage: [key-exchange, encryption]}
+    rationale: >-
+      RSA, Diffie-Hellman and elliptic-curve key establishment are broken by
+      Shor's algorithm. Data protected by them today is exposed to "harvest
+      now, decrypt later". Deprecated after 2030 and disallowed after 2035
+      (NIST IR 8547, Table 4).
+    references: [IR8547, FIPS203, SP800227]
+    remediation:
+      default: Replace with ML-KEM (FIPS 203), normally as a hybrid such as X25519MLKEM768 during the transition. ML-KEM-768 is NIST's recommended default parameter set.
+      contexts:
+        go: "For TLS, use Go 1.24 or later and leave `tls.Config.CurvePreferences` unset so X25519MLKEM768 is negotiated. For application-level key agreement use `crypto/mlkem` (ML-KEM-768), combined with the existing ECDH secret through a KDF if you need a hybrid."
+        java: "Use the ML-KEM `KEM` API in JDK 24 or later (JEP 496), or Bouncy Castle 1.79 or later on older JDKs."
+        python: "Use a library that exposes ML-KEM (for example bindings backed by OpenSSL 3.5 or later, or liboqs-python) and combine it with the existing exchange as a hybrid."
+        javascript: "Node.js: run on a build linked against OpenSSL 3.5 or later so TLS negotiates X25519MLKEM768. For application-level key agreement use an audited ML-KEM implementation."
+        c: "Link against OpenSSL 3.5 or later and use the ML-KEM `EVP_KEM` API, or enable the X25519MLKEM768 group for TLS."
+        rust: "Use rustls with a provider that supports X25519MLKEM768 (aws-lc-rs), or an audited ML-KEM crate for application-level use."
+        csharp: ".NET 10 or later exposes `MLKem`; on earlier versions use Bouncy Castle."
+        sshd: "Put `mlkem768x25519-sha256` (OpenSSH 9.9+) or `sntrup761x25519-sha512` first in `KexAlgorithms` and plan to drop classical-only exchanges."
+        ssh: "Put `mlkem768x25519-sha256` (OpenSSH 9.9+) first in `KexAlgorithms`."
+        nginx: "Add `X25519MLKEM768` first in `ssl_ecdh_curve` (needs OpenSSL 3.5+) and remove static-RSA cipher suites."
+        apache: "Add `X25519MLKEM768` first in `SSLOpenSSLConfCmd Groups` (needs OpenSSL 3.5+) and remove static-RSA cipher suites."
+        haproxy: "Add `X25519MLKEM768` first in `ssl-default-bind-curves` (needs OpenSSL 3.5+)."
+        tls: "Enable the X25519MLKEM768 group on the server (OpenSSL 3.5+, Go 1.24+, or the provider's post-quantum TLS policy)."
+
+  - id: PQC-009
+    class: quantum
+    title: Quantum-vulnerable trust anchor (root CA certificate)
+    severity: medium
+    match: {kind: [certificate], status: [quantum-vulnerable], self_signed: true}
+    rationale: >-
+      A self-signed CA certificate (trust anchor) with a key algorithm NIST
+      deprecates after 2030 and disallows after 2035 (IR 8547, Table 2).
+      Public roots in system trust stores are replaced by CA and OS vendors,
+      not locally; roots of private CAs you operate need a migration plan,
+      and they take the longest to replace.
+    references: [IR8547, FIPS204, FIPS205]
+    remediation:
+      default: >-
+        Public or vendor root: no local change; keep the trust store
+        package updated so post-quantum roots arrive automatically. Private
+        root you operate: plan a parallel ML-DSA (FIPS 204) or SLH-DSA
+        (FIPS 205) hierarchy and make sure every relying party can receive a
+        new trust anchor without a code change.
+
+  - id: PQC-003
+    class: quantum
+    title: Quantum-vulnerable certificate valid beyond the NIST disallow date
+    severity: high
+    match: {kind: [certificate], status: [quantum-vulnerable], cert_valid_after: disallow}
+    rationale: >-
+      The certificate's key algorithm is disallowed after 2035 under NIST IR
+      8547 (Table 2), and this certificate is still valid after that date.
+      Long-lived roots and intermediates take the longest to replace, so they
+      need a plan first.
+    references: [IR8547, FIPS204, FIPS205]
+    remediation:
+      default: >-
+        Plan a replacement hierarchy on ML-DSA (FIPS 204) or SLH-DSA (FIPS
+        205). For a private CA you control, stand up a post-quantum root now
+        and cross-sign or run it in parallel. For a public or vendor trust
+        anchor nothing can be changed locally: track the CA's post-quantum
+        roadmap and make sure your trust stores can be updated quickly.
+      contexts:
+        cert-manager: "Shorten `spec.duration` so the certificate expires well before 2035, and track cert-manager support for ML-DSA keys so the issuer can be switched without manual steps."
+
+  - id: PQC-004
+    class: quantum
+    title: Quantum-vulnerable certificate
+    severity: medium
+    match: {kind: [certificate], status: [quantum-vulnerable]}
+    rationale: >-
+      RSA, ECDSA and EdDSA signatures can be forged by a quantum attacker.
+      Unlike key exchange this is not retroactive, so the risk begins when
+      such a computer exists; NIST deprecates these algorithms after 2030 and
+      disallows them after 2035 (IR 8547, Table 2).
+    references: [IR8547, FIPS204, FIPS205]
+    remediation:
+      default: >-
+        Nothing needs replacing today if the certificate expires before the
+        deadlines, but make the swap cheap: automate issuance and renewal
+        (ACME, cert-manager), keep lifetimes short, and avoid pinning the key
+        algorithm in clients. Move to ML-DSA certificates when your CA and
+        clients support them.
+      contexts:
+        cert-manager: "Keep `spec.duration` short with automatic renewal, and avoid hard-coding `privateKey.algorithm` in templates so the issuer default can move to ML-DSA later."
+
+  - id: PQC-005
+    class: quantum
+    title: Quantum-vulnerable public-key algorithm
+    severity: medium
+    match: {status: [quantum-vulnerable]}
+    rationale: >-
+      RSA, DSA, ECDSA, EdDSA and (EC)DH are broken by Shor's algorithm. NIST
+      deprecates them after 2030 and disallows them after 2035 (IR 8547). If
+      this key is used for key exchange or encryption rather than signatures,
+      treat it as high: recorded data is already exposed.
+    references: [IR8547, FIPS203, FIPS204, FIPS205]
+    remediation:
+      default: Record what this key or call is used for. Signatures → plan ML-DSA (FIPS 204) or SLH-DSA (FIPS 205). Key exchange or encryption → move to ML-KEM (FIPS 203), hybrid during transition. Keep algorithm choice in configuration, not code, so it can change without a release.
+      contexts:
+        go: "Signatures: `crypto/mldsa` in current Go releases. Key establishment: `crypto/mlkem` (Go 1.24+). Wrap the choice behind an interface so the algorithm is configurable."
+        java: "JDK 24 or later provides ML-DSA (JEP 497) and ML-KEM (JEP 496) through the standard `Signature`/`KEM` APIs; Bouncy Castle 1.79 or later covers older JDKs."
+        python: "Use a library exposing ML-DSA / ML-KEM (OpenSSL 3.5+ backed bindings or liboqs-python). Keep the algorithm name configurable."
+        c: "OpenSSL 3.5 or later provides ML-KEM, ML-DSA and SLH-DSA through the EVP API."
+        csharp: ".NET 10 or later exposes `MLKem` and `MLDsa`; otherwise use Bouncy Castle."
+        sshd: "Classical host and user keys remain the only widely deployed option for SSH authentication. Prioritise post-quantum key exchange (`KexAlgorithms`) now and rotate keys once your OpenSSH version supports post-quantum signature keys."
+
+  - id: PQC-006
+    class: quantum
+    title: Cryptographic library or runtime without post-quantum support
+    severity: low
+    match: {kind: [library], props: {pqc_capable: ["false"]}}
+    rationale: >-
+      This version cannot perform ML-KEM or ML-DSA, so the application cannot
+      adopt post-quantum algorithms without an upgrade.
+    references: [IR8547, FIPS203, FIPS204]
+    remediation:
+      default: "Upgrade to a release with ML-KEM/ML-DSA support: OpenSSL 3.5+, Go 1.24+, JDK 24+, Bouncy Castle 1.79+, or the equivalent for this library."
+
+  - id: PQC-007
+    class: quantum
+    title: Keystore not inspected
+    severity: low
+    match: {kind: [keystore]}
+    rationale: The file is a password-protected keystore. pqc-audit does not open keystores, so its keys and certificates are not in this inventory.
+    references: [IR8547]
+    remediation:
+      default: "List the contents yourself (`keytool -list -v -keystore FILE` or `openssl pkcs12 -info -in FILE -nokeys`) and check key algorithms and sizes against this report's rules."
+
+  - id: PQC-008
+    class: quantum
+    title: Encrypted private key of undetermined type
+    severity: info
+    match: {kind: [key], props: {encrypted: ["true"]}}
+    rationale: The key is encrypted and its header does not name the algorithm, so it could not be classified.
+    references: [IR8547]
+    remediation:
+      default: Check the matching public key or certificate to learn the algorithm and size.
+
+  # ---------------- NIST approval ----------------
+  - id: FIPS-001
+    class: nist
+    title: Post-quantum algorithm that is not a published NIST standard
+    severity: low
+    match: {status: [quantum-safe, hybrid], nist: [pending, not-approved], primitive: [kem, signature, key-exchange]}
+    rationale: >-
+      The algorithm resists known quantum attacks but is not (or not yet) a
+      NIST standard: either pre-standard (Kyber, Dilithium, SPHINCS+), selected
+      but unpublished (FN-DSA, HQC), or outside the NIST process (NTRU Prime,
+      FrodoKEM, Classic McEliece). It cannot be used where FIPS-approved
+      cryptography is required, and pre-standard versions do not interoperate
+      with the final standards.
+    references: [IR8547, FIPS203, FIPS204, FIPS205]
+    remediation:
+      default: Where NIST alignment is required, move to ML-KEM (FIPS 203), ML-DSA (FIPS 204) or SLH-DSA (FIPS 205). A hybrid stays acceptable as long as one component is an approved scheme.
+      contexts:
+        sshd: "Prefer `mlkem768x25519-sha256` (OpenSSH 9.9+) ahead of `sntrup761x25519-sha512` in `KexAlgorithms`."
+        ssh: "Prefer `mlkem768x25519-sha256` (OpenSSH 9.9+) ahead of `sntrup761x25519-sha512` in `KexAlgorithms`."
+
+  - id: FIPS-002
+    class: nist
+    title: Algorithm not approved by NIST
+    severity: info
+    match: {status: [quantum-safe], nist: [not-approved]}
+    rationale: The algorithm has no known practical weakness but is not specified in a FIPS or NIST SP, so it is unavailable in FIPS-validated modules.
+    references: [SP800131A]
+    remediation:
+      default: No action unless FIPS-approved cryptography is required; in that case use AES-GCM, SHA-2/SHA-3, HMAC, or PBKDF2/HKDF as appropriate.
+
+  # ---------------- informational ----------------
+  - id: INF-001
+    class: info
+    title: Post-quantum or hybrid algorithm in use
+    severity: info
+    match: {status: [hybrid, quantum-safe], primitive: [kem, signature, key-exchange]}
+    rationale: This asset already uses post-quantum or hybrid cryptography.
+    references: [IR8547]
+    remediation:
+      default: No action.
+
+  - id: INF-002
+    class: info
+    title: Unrecognised algorithm
+    severity: info
+    match: {known: false}
+    rationale: The name is not in the pqc-audit algorithm catalog, so it was not assessed.
+    references: [IR8547]
+    remediation:
+      default: Identify the algorithm manually. If it is a common name, add it to a policy overlay (`--policy`) or open an issue so the catalog can be extended.

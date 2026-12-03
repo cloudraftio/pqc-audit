@@ -1,0 +1,32 @@
+version: 2
+project_name: pqcaudit
+builds:
+  - main: ./cmd/pqcaudit
+    binary: pqcaudit
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{.Version}}"]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+checksum:
+  name_template: checksums.txt
+dockers:
+  - image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-amd64"]
+    dockerfile: Dockerfile
+    use: buildx
+    build_flag_templates: ["--platform=linux/amd64"]
+  - image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-arm64"]
+    dockerfile: Dockerfile
+    use: buildx
+    goarch: arm64
+    build_flag_templates: ["--platform=linux/arm64"]
+docker_manifests:
+  - name_template: ghcr.io/cloudraftio/pqcaudit:{{.Version}}
+    image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-amd64", "ghcr.io/cloudraftio/pqcaudit:{{.Version}}-arm64"]
+  - name_template: ghcr.io/cloudraftio/pqcaudit:latest
+    image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-amd64", "ghcr.io/cloudraftio/pqcaudit:{{.Version}}-arm64"]
