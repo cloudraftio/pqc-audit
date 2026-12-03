@@ -32,7 +32,8 @@ references:
 algorithms:
   # ---- quantum-vulnerable public-key ----
   - {name: RSA, primitive: public-key, status: quantum-vulnerable, nist: approved, min_bits: 2048,
-     aliases: [rsaEncryption, RSASSA-PSS, RSA-PSS, RSA-OAEP, rsa-sha2-256, rsa-sha2-512, rsa-sha2-256-cert-v01, rsa-sha2-512-cert-v01]}
+     aliases: [rsaEncryption, RSASSA-PSS, RSA-PSS, RSA-OAEP, rsa-sha2-256, rsa-sha2-512, rsa-sha2-256-cert-v01, rsa-sha2-512-cert-v01,
+               RS256, RS384, RS512, PS256, PS384, PS512]}
   - {name: RSA-KEX, primitive: key-exchange, status: quantum-vulnerable, nist: approved,
      note: "Static RSA key transport: no forward secrecy."}
   - {name: DH, primitive: key-exchange, status: quantum-vulnerable, nist: approved, min_bits: 2048,
@@ -44,7 +45,8 @@ algorithms:
                ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521]}
   - {name: ECDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
      aliases: [ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521,
-               sk-ecdsa-sha2-nistp256, ecdsa-sha2-nistp256-cert-v01, ecdsa-sha2-nistp384-cert-v01, ecdsa-sha2-nistp521-cert-v01]}
+               sk-ecdsa-sha2-nistp256, ecdsa-sha2-nistp256-cert-v01, ecdsa-sha2-nistp384-cert-v01, ecdsa-sha2-nistp521-cert-v01,
+               ES256, ES384, ES512]}
   - {name: EC, primitive: public-key, status: quantum-vulnerable, nist: approved, aliases: [ECC, elliptic-curve]}
   - {name: EdDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
      aliases: [Ed25519, Ed448, ssh-ed25519, sk-ssh-ed25519, ssh-ed25519-cert-v01]}
@@ -149,8 +151,8 @@ algorithms:
   - {name: SHA-512, primitive: hash, status: quantum-safe, nist: approved, category: 5, aliases: [SHA512, SHA3-512]}
   - {name: SHAKE, primitive: xof, status: quantum-safe, nist: approved, aliases: [SHAKE128, SHAKE256]}
   - {name: BLAKE2, primitive: hash, status: quantum-safe, nist: not-approved, aliases: [BLAKE2b, BLAKE2s, BLAKE3]}
-  - {name: HMAC-SHA256, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-256, hmac-sha2-256-etm]}
-  - {name: HMAC-SHA512, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-512, hmac-sha2-512-etm, HMAC-SHA384]}
+  - {name: HMAC-SHA256, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-256, hmac-sha2-256-etm, HS256]}
+  - {name: HMAC-SHA512, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-512, hmac-sha2-512-etm, HMAC-SHA384, HS384, HS512]}
   - {name: UMAC-128, primitive: mac, status: quantum-safe, nist: not-approved, aliases: [umac-128-etm]}
   - {name: Poly1305, primitive: mac, status: quantum-safe, nist: not-approved}
   - {name: PBKDF2, primitive: kdf, status: quantum-safe, nist: approved}

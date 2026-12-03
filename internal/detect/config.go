@@ -269,6 +269,10 @@ func ParseConfig(data []byte, loc model.Location, source string) []model.Asset {
 		}
 
 		nv := strings.Trim(strings.TrimSuffix(value, ";"), `"' `)
+		if (key == "bind" || key == "server") && hasToken(fields, "ssl") {
+			c.haproxyLine(line, key, fields[1:])
+			continue
+		}
 		switch key {
 		// nginx
 		case "ssl_protocols":
@@ -325,4 +329,40 @@ func ParseConfig(data []byte, loc model.Location, source string) []model.Asset {
 		}
 	}
 	return c.out
+}
+
+func hasToken(fields []string, tok string) bool {
+	for _, f := range fields {
+		if f == tok {
+			return true
+		}
+	}
+	return false
+}
+
+// haproxyLine reads TLS options given inline on an HAProxy bind or server
+// line, which override the ssl-default-* globals.
+func (c *cfgParser) haproxyLine(line int, key string, toks []string) {
+	legacy := map[string]string{"force-sslv3": "SSLv3", "force-tlsv10": "TLSv1.0", "force-tlsv11": "TLSv1.1"}
+	for i, t := range toks {
+		next := ""
+		if i+1 < len(toks) {
+			next = toks[i+1]
+		}
+		switch strings.ToLower(t) {
+		case "ciphers", "ciphersuites":
+			c.ciphers(line, key+" "+t, next, "haproxy")
+		case "curves":
+			c.groups(line, key+" curves", next, "haproxy")
+		case "ssl-min-ver":
+			switch strings.ToLower(next) {
+			case "sslv3", "tlsv1.0", "tlsv1.1":
+				c.emit(line, model.KindProtocol, key+" ssl-min-ver "+next, next, "", "haproxy", nil)
+			}
+		default:
+			if v, ok := legacy[strings.ToLower(t)]; ok {
+				c.emit(line, model.KindProtocol, key+" "+t, v, "", "haproxy", nil)
+			}
+		}
+	}
 }

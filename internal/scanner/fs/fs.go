@@ -89,7 +89,7 @@ func (s *fsScanner) Scan(ctx context.Context, emit func(model.Asset), gap func(m
 				if ctx.Err() != nil {
 					continue
 				}
-				s.scanFile(p, emit, gap)
+				s.safeScanFile(p, emit, gap)
 			}
 		}()
 	}
@@ -155,6 +155,17 @@ func asPathError(err error, target **iofs.PathError) bool {
 
 func isSSHPublic(base string) bool {
 	return base == "authorized_keys" || base == "authorized_keys2" || strings.HasSuffix(base, ".pub")
+}
+
+// safeScanFile turns a parser panic on one hostile file into a gap, so one
+// file cannot abort the whole scan.
+func (s *fsScanner) safeScanFile(path string, emit func(model.Asset), gap func(model.Gap)) {
+	defer func() {
+		if r := recover(); r != nil {
+			gap(model.Gap{Target: path, Message: fmt.Sprintf("parser error (please report): %v", r)})
+		}
+	}()
+	s.scanFile(path, emit, gap)
 }
 
 func (s *fsScanner) scanFile(path string, emit func(model.Asset), gap func(model.Gap)) {

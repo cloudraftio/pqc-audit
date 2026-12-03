@@ -6,6 +6,9 @@ import (
 	_ "embed"
 	"fmt"
 	"os"
+	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -112,16 +115,31 @@ func Load(overlayPath string) (*Policy, error) {
 		if err != nil {
 			return nil, fmt.Errorf("policy overlay: %w", err)
 		}
-		var ov file
+		var ov overlay
 		if err := yaml.Unmarshal(data, &ov); err != nil {
 			return nil, fmt.Errorf("policy overlay %s: %w", overlayPath, err)
 		}
-		merge(&base, ov)
+		if err := merge(&base, ov); err != nil {
+			return nil, fmt.Errorf("policy overlay %s: %w", overlayPath, err)
+		}
 	}
 	return build(base)
 }
 
-func merge(base *file, ov file) {
+// overlay is a policy file whose algorithm and rule entries are kept as
+// YAML nodes, so each can be decoded on top of the built-in entry it names
+// and only the fields it sets change.
+type overlay struct {
+	Profile    string            `yaml:"profile"`
+	Verified   string            `yaml:"verified"`
+	Timeline   Timeline          `yaml:"timeline"`
+	References map[string]string `yaml:"references"`
+	Algorithms []yaml.Node       `yaml:"algorithms"`
+	Rules      []yaml.Node       `yaml:"rules"`
+	Disable    []string          `yaml:"disable"`
+}
+
+func merge(base *file, ov overlay) error {
 	if ov.Profile != "" {
 		base.Profile = ov.Profile
 	}
@@ -137,37 +155,62 @@ func merge(base *file, ov file) {
 	for k, v := range ov.References {
 		base.References[k] = v
 	}
-	for _, a := range ov.Algorithms {
-		replaced := false
-		for i := range base.Algorithms {
-			if strings.EqualFold(base.Algorithms[i].Name, a.Name) {
-				base.Algorithms[i] = a
-				replaced = true
+	for i := range ov.Algorithms {
+		node := &ov.Algorithms[i]
+		var key struct {
+			Name string `yaml:"name"`
+		}
+		if err := node.Decode(&key); err != nil || key.Name == "" {
+			return fmt.Errorf("algorithm entry %d needs a name", i)
+		}
+		target := -1
+		for j := range base.Algorithms {
+			if strings.EqualFold(base.Algorithms[j].Name, key.Name) {
+				target = j
 			}
 		}
-		if !replaced {
-			base.Algorithms = append(base.Algorithms, a)
+		if target < 0 {
+			base.Algorithms = append(base.Algorithms, Algorithm{})
+			target = len(base.Algorithms) - 1
+		}
+		if err := node.Decode(&base.Algorithms[target]); err != nil {
+			return fmt.Errorf("algorithm %s: %w", key.Name, err)
 		}
 	}
-	for _, r := range ov.Rules {
-		replaced := false
-		for i := range base.Rules {
-			if base.Rules[i].ID == r.ID {
-				base.Rules[i] = r
-				replaced = true
+	var added []Rule
+	for i := range ov.Rules {
+		node := &ov.Rules[i]
+		var key struct {
+			ID string `yaml:"id"`
+		}
+		if err := node.Decode(&key); err != nil || key.ID == "" {
+			return fmt.Errorf("rule entry %d needs an id", i)
+		}
+		found := false
+		for j := range base.Rules {
+			if base.Rules[j].ID == key.ID {
+				found = true
+				if err := node.Decode(&base.Rules[j]); err != nil {
+					return fmt.Errorf("rule %s: %w", key.ID, err)
+				}
 			}
 		}
-		if !replaced {
-			// Overlay rules go first so they can pre-empt built-in ones.
-			base.Rules = append([]Rule{r}, base.Rules...)
+		if !found {
+			var r Rule
+			if err := node.Decode(&r); err != nil {
+				return fmt.Errorf("rule %s: %w", key.ID, err)
+			}
+			added = append(added, r)
 		}
 	}
+	// New rules go first so they can pre-empt built-in ones in their class.
+	base.Rules = append(added, base.Rules...)
 	if len(ov.Disable) > 0 {
 		kept := base.Rules[:0]
 		for _, r := range base.Rules {
 			off := false
 			for _, id := range ov.Disable {
-				if id == r.ID {
+				if strings.EqualFold(id, r.ID) {
 					off = true
 				}
 			}
@@ -177,6 +220,7 @@ func merge(base *file, ov file) {
 		}
 		base.Rules = kept
 	}
+	return nil
 }
 
 func build(f file) (*Policy, error) {
@@ -205,6 +249,9 @@ func build(f file) (*Policy, error) {
 		}
 		if seen[r.ID] {
 			return nil, fmt.Errorf("policy: duplicate rule id %s", r.ID)
+		}
+		if reflect.DeepEqual(r.Match, Match{}) {
+			return nil, fmt.Errorf("policy: rule %s has no match conditions and would match every asset", r.ID)
 		}
 		seen[r.ID] = true
 	}
@@ -245,8 +292,43 @@ func (p *Policy) Lookup(name string) (*Algorithm, bool) {
 			return a, ok
 		}
 	}
-	return nil, false
+	// Parameter-set names of the PQC families (SLH-DSA-SHA2-128s,
+	// ML-DSA-65-ipd ...): longest family prefix wins.
+	for _, fam := range []string{"mlkem1024", "mlkem768", "mlkem512", "mldsa87", "mldsa65", "mldsa44", "slhdsa", "mlkem", "mldsa"} {
+		if strings.HasPrefix(k, fam) {
+			a, ok := p.index[fam]
+			return a, ok
+		}
+	}
+	return p.lookupComposite(name)
 }
+
+var statusRank = map[string]int{StatusBroken: 5, StatusWeak: 4, StatusVulnerable: 3, StatusHybrid: 2, StatusSafe: 1, StatusNeutral: 0}
+
+// lookupComposite classifies names built from several algorithms
+// (md5WithRSAEncryption, DES-CBC3-SHA, RC4-128) by their weakest component.
+func (p *Policy) lookupComposite(name string) (*Algorithm, bool) {
+	lower := strings.ReplaceAll(strings.ToLower(name), "with", " ")
+	parts := strings.FieldsFunc(lower, func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') })
+	if len(parts) < 2 {
+		return nil, false
+	}
+	var worst *Algorithm
+	for _, part := range parts {
+		a, ok := p.index[part]
+		if !ok {
+			continue
+		}
+		if worst == nil || statusRank[a.Status] > statusRank[worst.Status] {
+			worst = a
+		}
+	}
+	return worst, worst != nil
+}
+
+// sizedName matches names that carry a key or group size, such as
+// ffdhe1024, RSA-1024 or dh_768.
+var sizedName = regexp.MustCompile(`^(?i)(ffdhe|rsa|dsa|dh)[-_ ]?(\d{3,5})$`)
 
 // Classification is the policy's view of one asset.
 type Classification struct {
@@ -264,6 +346,16 @@ type Classification struct {
 func (p *Policy) Classify(a model.Asset) Classification {
 	if a.Algorithm == "" {
 		return Classification{}
+	}
+	if m := sizedName.FindStringSubmatch(a.Algorithm); m != nil {
+		family := strings.ToUpper(m[1])
+		if family == "FFDHE" {
+			family = "DH"
+		}
+		if a.KeySize == 0 {
+			a.KeySize, _ = strconv.Atoi(m[2])
+		}
+		a.Algorithm = family
 	}
 	alg, ok := p.Lookup(a.Algorithm)
 	if !ok {

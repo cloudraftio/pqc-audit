@@ -125,7 +125,9 @@ func (s *k8sScanner) listErr(what string, err error, optional bool, gap func(mod
 	switch {
 	case err == nil:
 		return nil
-	case apierrors.IsForbidden(err) || apierrors.IsUnauthorized(err):
+	case apierrors.IsUnauthorized(err):
+		return fmt.Errorf("cluster rejected the credentials while listing %s (expired token or wrong context?): %w", what, err)
+	case apierrors.IsForbidden(err):
 		gap(model.Gap{Target: s.name, Message: fmt.Sprintf("no permission to list %s; they were not scanned", what)})
 		return nil
 	case optional && (apierrors.IsNotFound(err) || meta.IsNoMatchError(err)):
