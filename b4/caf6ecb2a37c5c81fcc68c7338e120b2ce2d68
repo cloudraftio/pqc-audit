@@ -1,0 +1,19 @@
+README.md
+  s_0f50ffbbc721fa::t_21b1b393c459fb 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b4caf6ecb2a37c5c81fcc68c7338e120b2ce2d68",
+  "prompts": {},
+  "sessions": {
+    "s_0f50ffbbc721fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64561d07-812c-4611-829e-56456bbd2204",
+        "model": "unknown"
+      },
+      "human_author": "Anjul Sahu <anjuls@users.noreply.github.com>"
+    }
+  }
+}
