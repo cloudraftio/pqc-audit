@@ -31,7 +31,7 @@
           "ruleId": "CLS-003",
           "level": "error",
           "message": {
-            "text": "Classically broken algorithm or key size: Ciphers 3des-cbc. Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys."
+            "text": "Classically broken algorithm or key size: Ciphers 3des-cbc. Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config. Disabling `ssh-rsa` (RSA with SHA-1) needs no new keys: the same RSA keys keep working with `rsa-sha2-512` and `rsa-sha2-256`. DSA (`ssh-dss`) keys must be replaced, for example with Ed25519."
           },
           "locations": [
             {

@@ -32,9 +32,10 @@ references:
 algorithms:
   # ---- quantum-vulnerable public-key ----
   - {name: RSA, primitive: public-key, status: quantum-vulnerable, nist: approved, min_bits: 2048,
-     aliases: [rsaEncryption, RSASSA-PSS, RSA-PSS, RSA-OAEP, rsa-sha2-256, rsa-sha2-512, rsa-sha2-256-cert-v01, rsa-sha2-512-cert-v01]}
-  - {name: RSA-KEX, primitive: key-exchange, status: quantum-vulnerable, nist: approved,
-     note: "Static RSA key transport: no forward secrecy."}
+     aliases: [rsaEncryption, RSASSA-PSS, RSA-PSS, RSA-OAEP, rsa-sha2-256, rsa-sha2-512, rsa-sha2-256-cert-v01, rsa-sha2-512-cert-v01,
+               RS256, RS384, RS512, PS256, PS384, PS512]}
+  - {name: RSA-KEX, primitive: key-exchange, status: quantum-vulnerable, nist: disallowed,
+     note: "Static RSA key transport in TLS uses PKCS#1 v1.5, disallowed for key transport by SP 800-131A Rev. 2 after 2023, and has no forward secrecy."}
   - {name: DH, primitive: key-exchange, status: quantum-vulnerable, nist: approved, min_bits: 2048,
      aliases: [DHE, FFDH, Diffie-Hellman, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192,
                diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512,
@@ -44,7 +45,8 @@ algorithms:
                ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521]}
   - {name: ECDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
      aliases: [ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521,
-               sk-ecdsa-sha2-nistp256, ecdsa-sha2-nistp256-cert-v01, ecdsa-sha2-nistp384-cert-v01, ecdsa-sha2-nistp521-cert-v01]}
+               sk-ecdsa-sha2-nistp256, ecdsa-sha2-nistp256-cert-v01, ecdsa-sha2-nistp384-cert-v01, ecdsa-sha2-nistp521-cert-v01,
+               ES256, ES384, ES512]}
   - {name: EC, primitive: public-key, status: quantum-vulnerable, nist: approved, aliases: [ECC, elliptic-curve]}
   - {name: EdDSA, primitive: signature, status: quantum-vulnerable, nist: approved,
      aliases: [Ed25519, Ed448, ssh-ed25519, sk-ssh-ed25519, ssh-ed25519-cert-v01]}
@@ -72,7 +74,7 @@ algorithms:
   - {name: Blowfish, primitive: block-cipher, status: broken, nist: not-approved, aliases: [blowfish-cbc, BF-CBC]}
   - {name: CAST5, primitive: block-cipher, status: broken, nist: not-approved, aliases: [cast128-cbc]}
   - {name: IDEA, primitive: block-cipher, status: broken, nist: not-approved}
-  - {name: "NULL", primitive: cipher, status: broken, nist: disallowed, aliases: [eNULL, aNULL, none]}
+  - {name: "NULL", primitive: cipher, status: broken, nist: disallowed, aliases: [eNULL, aNULL]}
   - {name: EXPORT, primitive: cipher, status: broken, nist: disallowed, aliases: [EXP, EXPORT40, EXPORT56]}
   - {name: SSLv2, primitive: protocol, status: broken, nist: disallowed, aliases: ["SSL 2.0"]}
   - {name: SSLv3, primitive: protocol, status: broken, nist: disallowed, aliases: ["SSL 3.0"]}
@@ -149,8 +151,8 @@ algorithms:
   - {name: SHA-512, primitive: hash, status: quantum-safe, nist: approved, category: 5, aliases: [SHA512, SHA3-512]}
   - {name: SHAKE, primitive: xof, status: quantum-safe, nist: approved, aliases: [SHAKE128, SHAKE256]}
   - {name: BLAKE2, primitive: hash, status: quantum-safe, nist: not-approved, aliases: [BLAKE2b, BLAKE2s, BLAKE3]}
-  - {name: HMAC-SHA256, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-256, hmac-sha2-256-etm]}
-  - {name: HMAC-SHA512, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-512, hmac-sha2-512-etm, HMAC-SHA384]}
+  - {name: HMAC-SHA256, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-256, hmac-sha2-256-etm, HS256]}
+  - {name: HMAC-SHA512, primitive: mac, status: quantum-safe, nist: approved, aliases: [hmac-sha2-512, hmac-sha2-512-etm, HMAC-SHA384, HS384, HS512]}
   - {name: UMAC-128, primitive: mac, status: quantum-safe, nist: not-approved, aliases: [umac-128-etm]}
   - {name: Poly1305, primitive: mac, status: quantum-safe, nist: not-approved}
   - {name: PBKDF2, primitive: kdf, status: quantum-safe, nist: approved}
@@ -214,7 +216,7 @@ rules:
         cache key or checksum), record that and consider a non-cryptographic
         hash so that audits stop flagging it.
       contexts:
-        sshd: "Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys."
+        sshd: "Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config. Disabling `ssh-rsa` (RSA with SHA-1) needs no new keys: the same RSA keys keep working with `rsa-sha2-512` and `rsa-sha2-256`. DSA (`ssh-dss`) keys must be replaced, for example with Ed25519."
         ssh: "Remove the algorithm from the client's `KexAlgorithms`, `Ciphers`, `MACs` and `HostKeyAlgorithms`."
         nginx: "Remove the cipher from `ssl_ciphers`; a safe baseline is `ECDHE+AESGCM:ECDHE+CHACHA20`."
         apache: "Remove the cipher from `SSLCipherSuite`; a safe baseline is `ECDHE+AESGCM:ECDHE+CHACHA20`."
@@ -295,7 +297,7 @@ rules:
     class: quantum
     title: Quantum-vulnerable trust anchor (root CA certificate)
     severity: medium
-    match: {kind: [certificate], status: [quantum-vulnerable], self_signed: true}
+    match: {kind: [certificate], status: [quantum-vulnerable], self_signed: true, is_ca: true}
     rationale: >-
       A self-signed CA certificate (trust anchor) with a key algorithm NIST
       deprecates after 2030 and disallows after 2035 (IR 8547, Table 2).
@@ -372,6 +374,7 @@ rules:
         python: "Use a library exposing ML-DSA / ML-KEM (OpenSSL 3.5+ backed bindings or liboqs-python). Keep the algorithm name configurable."
         c: "OpenSSL 3.5 or later provides ML-KEM, ML-DSA and SLH-DSA through the EVP API."
         csharp: ".NET 10 or later exposes `MLKem` and `MLDsa`; otherwise use Bouncy Castle."
+        cert-manager: "Keep `spec.duration` short with automatic renewal so the key rotates often, and avoid hard-coding `spec.privateKey.algorithm` in templates so the issuer can move to ML-DSA when cert-manager and your clients support it."
         sshd: "Classical host and user keys remain the only widely deployed option for SSH authentication. Prioritise post-quantum key exchange (`KexAlgorithms`) now and rotate keys once your OpenSSH version supports post-quantum signature keys."
 
   - id: PQC-006

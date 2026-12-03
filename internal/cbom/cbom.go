@@ -117,8 +117,14 @@ func component(a model.Asset, m Meta) cdx.Component {
 		status, nist, cat := m.Classify(a)
 		add("quantumStatus", status)
 		add("nistStatus", nist)
-		if status != "" && status != "unknown" && status != "neutral" {
+		// Level 0 means "broken by a quantum computer"; a missing category
+		// on a safe algorithm means "not stated", so it is left out.
+		switch {
+		case cat > 0:
 			category = &cat
+		case status == "broken" || status == "quantum-vulnerable":
+			zero := 0
+			category = &zero
 		}
 	}
 
@@ -133,7 +139,10 @@ func component(a model.Asset, m Meta) cdx.Component {
 	case model.KindCertificate:
 		cp := &cdx.CertificateProperties{CertificateFormat: "X.509"}
 		if a.Cert != nil {
-			cp.SubjectName, cp.IssuerName, cp.SerialNumber = a.Cert.Subject, a.Cert.Issuer, a.Cert.Serial
+			// certificateProperties.serialNumber only exists from CycloneDX
+			// 1.7, so the serial travels as a property.
+			cp.SubjectName, cp.IssuerName = a.Cert.Subject, a.Cert.Issuer
+			add("cert:serial", a.Cert.Serial)
 			cp.NotValidBefore = a.Cert.NotBefore.UTC().Format(time.RFC3339)
 			cp.NotValidAfter = a.Cert.NotAfter.UTC().Format(time.RFC3339)
 			add("cert:signatureAlgorithm", a.Cert.SignatureAlgorithm)
@@ -273,6 +282,7 @@ func fromOwn(c cdx.Component, p map[string]string) model.Asset {
 	if a.Kind == model.KindCertificate && c.CryptoProperties != nil && c.CryptoProperties.CertificateProperties != nil {
 		a.Cert = certInfo(c.CryptoProperties.CertificateProperties)
 		a.Cert.SignatureAlgorithm = p["cert:signatureAlgorithm"]
+		a.Cert.Serial = p["cert:serial"]
 		a.Cert.IsCA = p["cert:isCA"] == "true"
 		a.Cert.SelfSigned = p["cert:selfSigned"] == "true"
 	}
@@ -280,15 +290,62 @@ func fromOwn(c cdx.Component, p map[string]string) model.Asset {
 }
 
 func certInfo(cp *cdx.CertificateProperties) *model.CertInfo {
-	ci := &model.CertInfo{Subject: cp.SubjectName, Issuer: cp.IssuerName, Serial: cp.SerialNumber}
+	ci := &model.CertInfo{Subject: cp.SubjectName, Issuer: cp.IssuerName}
 	ci.NotBefore, _ = time.Parse(time.RFC3339, cp.NotValidBefore)
 	ci.NotAfter, _ = time.Parse(time.RFC3339, cp.NotValidAfter)
 	ci.SelfSigned = cp.SubjectName != "" && cp.SubjectName == cp.IssuerName
 	return ci
 }
 
+// unresolved marks an asset whose algorithm another tool did not state; it
+// classifies as unknown so it is reported rather than silently passed.
+const unresolved = "unresolved"
+
+// refAlgorithm follows a bom-ref to an algorithm (directly, or through a key
+// that names its algorithm) and returns the algorithm name and key size.
+func refAlgorithm(ref string, idx map[string]cdx.Component, depth int) (string, int) {
+	c, ok := idx[ref]
+	if !ok || depth > 3 || c.CryptoProperties == nil {
+		return "", 0
+	}
+	cp := c.CryptoProperties
+	switch cp.AssetType {
+	case cdx.CryptoAssetTypeAlgorithm:
+		if m := sizedName.FindStringSubmatch(c.Name); m != nil {
+			n, _ := strconv.Atoi(m[2])
+			return strings.ToUpper(m[1]), n
+		}
+		return c.Name, 0
+	case cdx.CryptoAssetTypeRelatedCryptoMaterial:
+		if rp := cp.RelatedCryptoMaterialProperties; rp != nil && rp.AlgorithmRef != "" {
+			alg, size := refAlgorithm(string(rp.AlgorithmRef), idx, depth+1)
+			if rp.Size != nil && *rp.Size > 0 {
+				size = *rp.Size
+			}
+			return alg, size
+		}
+	}
+	return "", 0
+}
+
+func hashOf(sigAlg string) string {
+	u := strings.ToUpper(strings.ReplaceAll(sigAlg, "-", ""))
+	for _, h := range []string{"MD2", "MD5", "SHA1", "SHA256", "SHA384", "SHA512"} {
+		if strings.Contains(u, h) {
+			if h == "SHA1" {
+				return "SHA-1"
+			}
+			if strings.HasPrefix(h, "SHA") {
+				return "SHA-" + h[3:]
+			}
+			return h
+		}
+	}
+	return ""
+}
+
 // fromForeign maps a cryptographic-asset component written by another tool.
-func fromForeign(c cdx.Component) (model.Asset, bool) {
+func fromForeign(c cdx.Component, idx map[string]cdx.Component) (model.Asset, bool) {
 	cp := c.CryptoProperties
 	if c.Type != cdx.ComponentTypeCryptographicAsset || cp == nil {
 		return model.Asset{}, false
@@ -303,7 +360,8 @@ func fromForeign(c cdx.Component) (model.Asset, bool) {
 			if a.Curve == "" {
 				a.Curve = ap.EllipticCurve
 			}
-			a.KeySize, _ = strconv.Atoi(ap.ParameterSetIdentifier)
+			// parameterSetIdentifier is not read as a key size: other tools
+			// use it for hash sizes, curve sizes and parameter-set names.
 		}
 		if m := sizedName.FindStringSubmatch(c.Name); m != nil {
 			a.Algorithm = strings.ToUpper(m[1])
@@ -311,17 +369,38 @@ func fromForeign(c cdx.Component) (model.Asset, bool) {
 		}
 	case cdx.CryptoAssetTypeCertificate:
 		a.Kind, a.Usage = model.KindCertificate, model.UsageSignature
-		if cp.CertificateProperties != nil {
-			a.Cert = certInfo(cp.CertificateProperties)
+		a.Algorithm = unresolved
+		if certP := cp.CertificateProperties; certP != nil {
+			a.Cert = certInfo(certP)
+			if alg, size := refAlgorithm(string(certP.SubjectPublicKeyRef), idx, 0); alg != "" {
+				a.Algorithm, a.KeySize = alg, size
+			}
+			if sig, _ := refAlgorithm(string(certP.SignatureAlgorithmRef), idx, 0); sig != "" {
+				a.Cert.SignatureAlgorithm = sig
+				if h := hashOf(sig); h != "" {
+					a.Props = map[string]string{"sig_hash": h}
+				}
+			}
 		}
 	case cdx.CryptoAssetTypeRelatedCryptoMaterial:
 		a.Kind = model.KindKey
-		if rp := cp.RelatedCryptoMaterialProperties; rp != nil && rp.Size != nil {
-			a.KeySize = *rp.Size
-		}
+		a.Algorithm = unresolved
 		if m := sizedName.FindStringSubmatch(c.Name); m != nil {
 			a.Algorithm = strings.ToUpper(m[1])
 			a.KeySize, _ = strconv.Atoi(m[2])
+		}
+		if c.BOMRef != "" {
+			if alg, size := refAlgorithm(c.BOMRef, idx, 0); alg != "" {
+				a.Algorithm, a.KeySize = alg, size
+			}
+		}
+		if rp := cp.RelatedCryptoMaterialProperties; rp != nil {
+			if rp.Size != nil && *rp.Size > 0 {
+				a.KeySize = *rp.Size
+			}
+			if rp.Type == cdx.RelatedCryptoMaterialTypePrivateKey {
+				a.Props = map[string]string{"private": "true"}
+			}
 		}
 	case cdx.CryptoAssetTypeProtocol:
 		a.Kind, a.Algorithm = model.KindProtocol, c.Name
@@ -376,6 +455,24 @@ func Decode(r io.Reader) ([]model.Asset, error) {
 	if err := cdx.NewBOMDecoder(r, cdx.BOMFileFormatJSON).Decode(&bom); err != nil {
 		return nil, fmt.Errorf("read CBOM: %w", err)
 	}
+	if bom.BOMFormat != "CycloneDX" {
+		return nil, fmt.Errorf("read CBOM: not a CycloneDX document (bomFormat %q)", bom.BOMFormat)
+	}
+	idx := map[string]cdx.Component{}
+	var index func(cs *[]cdx.Component)
+	index = func(cs *[]cdx.Component) {
+		if cs == nil {
+			return
+		}
+		for _, c := range *cs {
+			if c.BOMRef != "" {
+				idx[c.BOMRef] = c
+			}
+			index(c.Components)
+		}
+	}
+	index(bom.Components)
+
 	var out []model.Asset
 	var walk func(cs *[]cdx.Component)
 	walk = func(cs *[]cdx.Component) {
@@ -396,7 +493,7 @@ func Decode(r io.Reader) ([]model.Asset, error) {
 			if own["kind"] != "" {
 				a, ok = fromOwn(c, own), true
 			} else {
-				a, ok = fromForeign(c)
+				a, ok = fromForeign(c, idx)
 			}
 			if ok {
 				a.Locations = locations(c)

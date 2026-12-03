@@ -16,7 +16,7 @@ type CipherPart struct {
 var (
 	aesRe  = regexp.MustCompile(`AES[_-]?(128|192|256)(?:[_-](GCM|CCM|CBC))?`)
 	desRe  = regexp.MustCompile(`(^|[^3A-Z])DES([^A-Z]|$)`)
-	kxPref = []string{"ECDHE", "DHE", "EDH", "ADH", "AECDH", "ECDH", "DH", "PSK", "SRP", "TLS_", "KRB5", "GOST"}
+	kxPref = []string{"ECDHE", "DHE", "EDH", "ADH", "AECDH", "ECDH", "DH", "PSK", "SRP", "TLS_", "TLS13", "KRB5", "GOST"}
 )
 
 // CipherSuiteAlgorithms breaks a TLS cipher suite name (IANA or OpenSSL

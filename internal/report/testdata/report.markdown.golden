@@ -51,7 +51,7 @@ This algorithm or key size can be attacked with classical computers today and is
 
 **How to fix**
 
-Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys.
+Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config. Disabling `ssh-rsa` (RSA with SHA-1) needs no new keys: the same RSA keys keep working with `rsa-sha2-512` and `rsa-sha2-256`. DSA (`ssh-dss`) keys must be replaced, for example with Ed25519.
 
 | Asset | Quantum status | Confidence | Where |
 |---|---|---|---|
@@ -165,7 +165,7 @@ Prefer `mlkem768x25519-sha256` (OpenSSH 9.9+) ahead of `sntrup761x25519-sha512` 
 
 | Asset | Quantum status | Confidence | Where |
 |---|---|---|---|
-| KexAlgorithms sntrup761x25519-sha512 | hybrid | medium | `/etc/ssh/ssh_config:2` |
+| KexAlgorithms sntrup761x25519-sha512<br>Streamlined NTRU Prime is not a NIST-standardised KEM. | hybrid | medium | `/etc/ssh/ssh_config:2` |
 
 References:
 
@@ -202,7 +202,7 @@ No action.
 
 | Asset | Quantum status | Confidence | Where |
 |---|---|---|---|
-| KexAlgorithms sntrup761x25519-sha512 | hybrid | medium | `/etc/ssh/ssh_config:2` |
+| KexAlgorithms sntrup761x25519-sha512<br>Streamlined NTRU Prime is not a NIST-standardised KEM. | hybrid | medium | `/etc/ssh/ssh_config:2` |
 
 References:
 

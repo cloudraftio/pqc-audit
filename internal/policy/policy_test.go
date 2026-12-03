@@ -58,7 +58,7 @@ func cert(alg string, notAfter int, selfSigned bool, sigHash string) model.Asset
 	return model.Asset{
 		Kind: model.KindCertificate, Name: "cert", Algorithm: alg, KeySize: 2048,
 		Usage: model.UsageSignature, Confidence: model.ConfidenceHigh, Context: "x509",
-		Cert:  &model.CertInfo{NotAfter: time.Date(notAfter, 6, 1, 0, 0, 0, 0, time.UTC), SelfSigned: selfSigned},
+		Cert:  &model.CertInfo{NotAfter: time.Date(notAfter, 6, 1, 0, 0, 0, 0, time.UTC), SelfSigned: selfSigned, IsCA: selfSigned},
 		Props: map[string]string{"sig_hash": sigHash},
 	}
 }

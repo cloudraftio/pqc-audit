@@ -142,7 +142,13 @@ func ParsePEM(data []byte, loc model.Location, source, context string) []model.A
 				out = append(out, keyAsset(describePrivate(k), true, l, source, context))
 			}
 		case "DSA PRIVATE KEY":
-			out = append(out, keyAsset(keyInfo{Algorithm: "DSA", Usage: model.UsageSignature}, true, l, source, context))
+			if encrypted {
+				out = append(out, keyAsset(keyInfo{Algorithm: "DSA", Usage: model.UsageSignature}, true, l, source, context))
+			} else if k, err := ssh.ParseRawPrivateKey(pem.EncodeToMemory(block)); err == nil {
+				if ki := describePrivate(k); ki.Algorithm != "" {
+					out = append(out, keyAsset(ki, true, l, source, context))
+				}
+			}
 		case "PRIVATE KEY":
 			if k, err := x509.ParsePKCS8PrivateKey(block.Bytes); err == nil {
 				if ki := describePrivate(k); ki.Algorithm != "" {
@@ -159,26 +165,32 @@ func ParsePEM(data []byte, loc model.Location, source, context string) []model.A
 			a.Props["encrypted"] = "true"
 			out = append(out, a)
 		case "OPENSSH PRIVATE KEY":
-			out = append(out, opensshPrivate(pem.EncodeToMemory(block), l, source, context))
+			if a, ok := opensshPrivate(pem.EncodeToMemory(block), l, source, context); ok {
+				out = append(out, a)
+			}
 		}
 	}
 }
 
-func opensshPrivate(pemBytes []byte, loc model.Location, source, context string) model.Asset {
+// opensshPrivate describes an OpenSSH private key. Blocks that are neither a
+// parseable key nor an encrypted key are not reported.
+func opensshPrivate(pemBytes []byte, loc model.Location, source, context string) (model.Asset, bool) {
 	k, err := ssh.ParseRawPrivateKey(pemBytes)
 	if err == nil {
-		if ki := describePrivate(k); ki.Algorithm != "" {
-			return keyAsset(ki, true, loc, source, context)
-		}
+		ki := describePrivate(k)
+		return keyAsset(ki, true, loc, source, context), ki.Algorithm != ""
 	}
 	var missing *ssh.PassphraseMissingError
-	if errors.As(err, &missing) && missing.PublicKey != nil {
+	if !errors.As(err, &missing) {
+		return model.Asset{}, false
+	}
+	if missing.PublicKey != nil {
 		if ki := sshKeyInfo(missing.PublicKey); ki.Algorithm != "" {
-			return keyAsset(ki, true, loc, source, context)
+			return keyAsset(ki, true, loc, source, context), true
 		}
 	}
 	a := keyAsset(keyInfo{}, true, loc, source, context)
 	a.Name = "encrypted private key"
 	a.Props["encrypted"] = "true"
-	return a
+	return a, true
 }

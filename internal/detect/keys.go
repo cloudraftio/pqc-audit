@@ -14,6 +14,7 @@ import (
 	"encoding/asn1"
 	"encoding/hex"
 	"fmt"
+	"strings"
 
 	"github.com/cloudraftio/pqc-audit/internal/model"
 )
@@ -98,7 +99,7 @@ func oidName(oid asn1.ObjectIdentifier) string {
 		return n
 	}
 	// SLH-DSA parameter sets: 2.16.840.1.101.3.4.3.20 - .31
-	if len(oid) == 9 && s[:len("2.16.840.1.101.3.4.3.")] == "2.16.840.1.101.3.4.3." && oid[8] >= 20 && oid[8] <= 31 {
+	if len(oid) == 9 && strings.HasPrefix(s, "2.16.840.1.101.3.4.3.") && oid[8] >= 20 && oid[8] <= 31 {
 		return "SLH-DSA"
 	}
 	return "OID " + s

@@ -36,6 +36,20 @@ var versionNames = map[uint16]string{
 	tls.VersionTLS10: "TLSv1.0", tls.VersionTLS11: "TLSv1.1", tls.VersionTLS12: "TLSv1.2", tls.VersionTLS13: "TLSv1.3",
 }
 
+// allSuites offers every TLS 1.0-1.2 suite Go implements, including the
+// insecure ones, so servers that only speak legacy suites (static RSA key
+// transport, 3DES, RC4) are audited instead of failing the handshake.
+func allSuites() []uint16 {
+	var ids []uint16
+	for _, s := range tls.CipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	for _, s := range tls.InsecureCipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	return ids
+}
+
 // NormalizeAddr accepts host, host:port or an https URL and returns host:port.
 func NormalizeAddr(addr string) string {
 	addr = strings.TrimPrefix(strings.TrimPrefix(addr, "https://"), "tls://")
@@ -67,7 +81,7 @@ func Probe(ctx context.Context, addr string) ([]model.Asset, error) {
 	base := func() *tls.Config {
 		// Verification is off on purpose: this audits what the server
 		// presents and never sends application data.
-		return &tls.Config{InsecureSkipVerify: true, ServerName: host, MinVersion: tls.VersionTLS10} //nolint:gosec
+		return &tls.Config{InsecureSkipVerify: true, ServerName: host, MinVersion: tls.VersionTLS10, CipherSuites: allSuites()} //nolint:gosec
 	}
 	loc := model.Location{Type: model.LocEndpoint, Path: addr}
 

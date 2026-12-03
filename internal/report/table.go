@@ -66,7 +66,7 @@ func writeTable(w io.Writer, r Result) error {
 				fmt.Fprintf(&b, "  … and %d more (use --format json or markdown for the full list)\n", len(g.Findings)-tableMaxAssets)
 				break
 			}
-			fmt.Fprintf(&b, "  - %s\n      %s\n", f.Asset.Name, locationList(f.Asset.Locations, tableMaxLocations))
+			fmt.Fprintf(&b, "  - %s%s\n      %s\n", f.Asset.Name, assetNote(f.Asset), locationList(f.Asset.Locations, tableMaxLocations))
 		}
 		rems := remediations(g)
 		for _, rem := range rems {

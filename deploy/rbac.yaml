@@ -31,7 +31,7 @@ rules:
     resources: [apiservices]
     verbs: [list]
   - apiGroups: [cert-manager.io]
-    resources: [certificates]
+    resources: [certificates, issuers, clusterissuers]
     verbs: [list]
   - apiGroups: [gateway.networking.k8s.io]
     resources: [gateways]

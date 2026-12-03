@@ -11,8 +11,9 @@ CRITICAL CLS-003  Classically broken algorithm or key size  (1 asset)
   - Ciphers 3des-cbc
       /etc/ssh/sshd_config:4
   Fix: Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and
-  `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user
-  keys with Ed25519 keys.
+  `PubkeyAcceptedAlgorithms` in sshd_config. Disabling `ssh-rsa` (RSA with SHA-1) needs no new
+  keys: the same RSA keys keep working with `rsa-sha2-512` and `rsa-sha2-256`. DSA (`ssh-dss`)
+  keys must be replaced, for example with Ed25519.
 
 HIGH     PQC-001  No post-quantum key exchange offered  (2 assets)
   - SSH key exchange configuration

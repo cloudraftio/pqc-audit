@@ -61,7 +61,7 @@ func fixtures(t *testing.T) (*kubefake.Clientset, *dynfake.FakeDynamicClient) {
 	)
 
 	dyn := dynfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(),
-		map[schema.GroupVersionResource]string{gvrCertificate: "CertificateList", gvrGateway: "GatewayList", gvrAPIService: "APIServiceList"},
+		map[schema.GroupVersionResource]string{gvrCertificate: "CertificateList", gvrGateway: "GatewayList", gvrAPIService: "APIServiceList", gvrIssuer: "IssuerList", gvrClusterIssuer: "ClusterIssuerList"},
 		obj("cert-manager.io/v1", "Certificate", "shop", "web", map[string]any{
 			"secretName": "web-tls", "duration": "2160h",
 			"privateKey": map[string]any{"algorithm": "RSA", "size": int64(2048)},

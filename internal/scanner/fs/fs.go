@@ -23,6 +23,7 @@ const (
 	maxFileSize  = 10 << 20 // files larger than this are skipped
 	maxSniffSize = 1 << 20  // files with no telling name are only read up to this size
 	source       = "fs"
+	maxDERSize   = 64 << 10 // larger SEQUENCE-shaped files are not tried as certificates
 )
 
 // SkipDirNames are directory names never descended into.
@@ -89,7 +90,7 @@ func (s *fsScanner) Scan(ctx context.Context, emit func(model.Asset), gap func(m
 				if ctx.Err() != nil {
 					continue
 				}
-				s.scanFile(p, emit, gap)
+				s.safeScanFile(p, emit, gap)
 			}
 		}()
 	}
@@ -157,6 +158,17 @@ func isSSHPublic(base string) bool {
 	return base == "authorized_keys" || base == "authorized_keys2" || strings.HasSuffix(base, ".pub")
 }
 
+// safeScanFile turns a parser panic on one hostile file into a gap, so one
+// file cannot abort the whole scan.
+func (s *fsScanner) safeScanFile(path string, emit func(model.Asset), gap func(model.Gap)) {
+	defer func() {
+		if r := recover(); r != nil {
+			gap(model.Gap{Target: path, Message: fmt.Sprintf("parser error (please report): %v", r)})
+		}
+	}()
+	s.scanFile(path, emit, gap)
+}
+
 func (s *fsScanner) scanFile(path string, emit func(model.Asset), gap func(model.Gap)) {
 	info, err := os.Lstat(path)
 	if err != nil || info.Size() == 0 || info.Size() > maxFileSize {
@@ -198,21 +210,20 @@ func (s *fsScanner) scanFile(path string, emit func(model.Asset), gap func(model
 		head = head[:1024]
 	}
 	binary := bytes.IndexByte(head, 0) >= 0
-	if binary {
-		if ext == ".der" || ext == ".cer" || ext == ".crt" {
-			if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
-				emit(a)
-			}
+	// DER certificates are recognised by content: an ASN.1 SEQUENCE of
+	// plausible size that parses as X.509, whatever the file is called.
+	if !detect.HasPEM(data) && data[0] == 0x30 && len(data) <= maxDERSize {
+		if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
+			emit(a)
+			return
 		}
+	}
+	if binary {
 		return
 	}
 
 	if detect.HasPEM(data) {
 		for _, a := range detect.ParsePEM(data, loc, source, "x509") {
-			emit(a)
-		}
-	} else if ext == ".der" || ext == ".cer" || ext == ".crt" {
-		if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
 			emit(a)
 		}
 	}

@@ -183,16 +183,11 @@ func scanSource(path, lang string, data []byte, rules []Rule, emit func(model.As
 				Kind: model.KindAlgorithm, Name: fmt.Sprintf("%s in %s source", r.Algorithm, lang),
 				Algorithm: r.Algorithm, Usage: usage, Confidence: model.ConfidenceLow,
 				Source: sourceName, Context: lang,
-				Props:     map[string]string{"rule": r.ID},
-				Locations: []model.Location{{Type: model.LocFile, Path: path, Line: line, Detail: snippet(trimmed)}},
+				Props: map[string]string{"rule": r.ID},
+				// The matched line is deliberately not recorded: it can hold
+				// secrets (keys, tokens) that must never reach a report.
+				Locations: []model.Location{{Type: model.LocFile, Path: path, Line: line}},
 			})
 		}
 	}
-}
-
-func snippet(s string) string {
-	if len(s) > 100 {
-		return s[:100] + "…"
-	}
-	return s
 }
