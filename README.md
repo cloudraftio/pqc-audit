@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="docs/assets/banner.png" alt="pqcaudit — find your quantum-vulnerable cryptography before attackers do. Cryptographic SBOM and NIST post-quantum readiness audit for VMs, Kubernetes, source code and TLS endpoints." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/cloudraftio/pqc-audit/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2DE2C6"></a>
+  <a href="https://pkg.go.dev/github.com/cloudraftio/pqc-audit"><img alt="Go reference" src="https://img.shields.io/badge/go-reference-7C5CFF"></a>
+  <img alt="CycloneDX 1.6 CBOM" src="https://img.shields.io/badge/CBOM-CycloneDX%201.6-2DE2C6">
+  <img alt="NIST FIPS 203/204/205" src="https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204%20%7C%20205-7C5CFF">
+</p>
+
 # pqcaudit
 
 Find the cryptography in your systems, see what a quantum computer would break
