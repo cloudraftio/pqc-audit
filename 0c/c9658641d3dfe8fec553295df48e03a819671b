@@ -1,0 +1,46 @@
+internal/detect/keys.go
+  s_0f50ffbbc721fa::t_cab9f4f0282cdb 17
+  s_0f50ffbbc721fa::t_be40f095f9c148 102
+internal/policy/data/policy.yaml
+  s_0f50ffbbc721fa::t_aab0178675ca25 35-36,48-49,154-155
+internal/scanner/tlsprobe/tlsprobe.go
+  s_0f50ffbbc721fa::t_77bc5dd2aab51c 39-52,84
+internal/scanner/scanner.go
+  s_0f50ffbbc721fa::t_07916a6ed6408b 42
+  s_0f50ffbbc721fa::t_cea425317e5e04 6
+  s_0f50ffbbc721fa::t_95b9b928826992 20-30
+internal/scanner/k8s/k8s.go
+  s_0f50ffbbc721fa::t_e7f540c7fa7ca9 128-130
+internal/detect/config.go
+  s_0f50ffbbc721fa::t_af921e8a4bd649 272-275,333-368
+internal/scanner/source/source.go
+  s_0f50ffbbc721fa::t_e7f540c7fa7ca9 187-189
+  s_0f50ffbbc721fa::t_8505baa7e6c3a3 186
+internal/review_regression_test.go
+  s_0f50ffbbc721fa::t_1b1165d7c81079 1-265
+internal/cbom/cbom.go
+  s_0f50ffbbc721fa::t_e7f540c7fa7ca9 120-123,125-127,142-145,285,293
+  s_0f50ffbbc721fa::t_0942c37f7053b2 300-346,348,371-382,386,391-403,457-474,495
+internal/policy/policy.go
+  s_0f50ffbbc721fa::t_c1c39b504b343b 9,118,122-124,129-142,158-169,172-177,180-195,198-203,206-207,213,223,253-254
+  s_0f50ffbbc721fa::t_aab0178675ca25 10-11,255,295-326,329-332,350-359
+internal/scanner/fs/fs.go
+  s_0f50ffbbc721fa::t_133120bbadcad0 92
+  s_0f50ffbbc721fa::t_780ac3a9cfdeac 160-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0cc9658641d3dfe8fec553295df48e03a819671b",
+  "prompts": {},
+  "sessions": {
+    "s_0f50ffbbc721fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64561d07-812c-4611-829e-56456bbd2204",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Anjul Sahu <anjuls@users.noreply.github.com>"
+    }
+  }
+}
