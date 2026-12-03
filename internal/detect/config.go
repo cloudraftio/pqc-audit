@@ -101,7 +101,29 @@ func boolStr(b bool) string {
 }
 
 // ciphers handles an OpenSSL cipher string.
+// cipherKeywords maps OpenSSL exclusion keywords to the algorithms they remove.
+var cipherKeywords = map[string]string{
+	"3DES": "3DES", "DES": "DES", "RC4": "RC4", "RC2": "RC2", "IDEA": "IDEA", "MD5": "MD5",
+	"ANULL": "NULL", "ENULL": "NULL", "NULL": "NULL", "EXP": "EXPORT", "EXPORT": "EXPORT",
+	"KRSA": "RSA-KEX", "RSA": "RSA-KEX", "CAMELLIA": "Camellia", "ARIA": "ARIA", "CHACHA20": "ChaCha20-Poly1305",
+}
+
 func (c *cfgParser) ciphers(line int, directive, value, context string) {
+	// Exclusions (!X, -X) apply to the whole list. OpenSSL lets a later +X
+	// re-add something removed with -X; that rare case is not modelled.
+	removed := map[string]bool{}
+	for _, tok := range splitList(value, ":, \t") {
+		if tok == "" || (tok[0] != '!' && tok[0] != '-') {
+			continue
+		}
+		name := strings.ToUpper(tok[1:])
+		if alg, ok := cipherKeywords[name]; ok {
+			removed[alg] = true
+		}
+		for _, cp := range CipherSuiteAlgorithms(name) {
+			removed[cp.Algorithm] = true
+		}
+	}
 	seen := map[string]bool{}
 	for _, tok := range splitList(value, ":, \t") {
 		if tok == "" || tok[0] == '!' || tok[0] == '-' {
@@ -112,7 +134,7 @@ func (c *cfgParser) ciphers(line int, directive, value, context string) {
 		for _, part := range strings.Split(tok, "+") {
 			for _, cp := range CipherSuiteAlgorithms(part) {
 				key := cp.Algorithm
-				if seen[key] {
+				if seen[key] || removed[key] {
 					continue
 				}
 				seen[key] = true
@@ -196,7 +218,11 @@ func (c *cfgParser) ssh(line int, key, value, context string) {
 		if isHybridName(alg) {
 			hybrid = true
 		}
-		c.emit(line, model.KindAlgorithm, key+" "+alg, alg, usage, context, nil)
+		name := alg
+		if strings.EqualFold(alg, "none") {
+			alg = "NULL" // HPN-SSH "Ciphers none" / "MACs none"
+		}
+		c.emit(line, model.KindAlgorithm, key+" "+name, alg, usage, context, nil)
 	}
 	if usage == model.UsageKeyExchange && explicit && n > 0 {
 		c.emit(line, model.KindProtocol, "SSH key exchange configuration", "SSH", model.UsageKeyExchange, context,
@@ -212,13 +238,24 @@ func ParseConfig(data []byte, loc model.Location, source string) []model.Asset {
 	c := &cfgParser{loc: loc, source: source}
 	path := loc.Path
 	isSSH := isSSHConfig(path)
-	isCnf := strings.EqualFold(filepath.Ext(path), ".cnf")
+	isCnf := strings.EqualFold(filepath.Ext(path), ".cnf") && isOpenSSLConfig(path, data)
 
 	if isCryptoPolicy(path) {
 		for i, raw := range strings.Split(string(data), "\n") {
 			v := strings.ToUpper(strings.TrimSpace(raw))
-			if strings.HasPrefix(v, "LEGACY") {
+			if v == "" || strings.HasPrefix(v, "#") {
+				continue
+			}
+			parts := strings.Split(v, ":")
+			switch {
+			case parts[0] == "LEGACY":
 				c.emit(i+1, model.KindAlgorithm, "system crypto policy LEGACY (permits SHA-1 signatures)", "SHA-1", model.UsageSignature, "crypto-policies", nil)
+			default:
+				for _, sub := range parts[1:] {
+					if sub == "SHA1" {
+						c.emit(i+1, model.KindAlgorithm, "system crypto policy submodule SHA1 (permits SHA-1 signatures)", "SHA-1", model.UsageSignature, "crypto-policies", nil)
+					}
+				}
 			}
 		}
 		return c.out
@@ -365,4 +402,20 @@ func (c *cfgParser) haproxyLine(line int, key string, toks []string) {
 			}
 		}
 	}
+}
+
+// isOpenSSLConfig tells an OpenSSL configuration file apart from other
+// *.cnf files (MySQL's my.cnf, for example) by name or content.
+func isOpenSSLConfig(path string, data []byte) bool {
+	p := strings.ToLower(filepath.ToSlash(path))
+	if strings.Contains(filepath.Base(p), "openssl") {
+		return true
+	}
+	lower := strings.ToLower(string(data))
+	for _, marker := range []string{"openssl_conf", "system_default", "ssl_conf", "cipherstring", "minprotocol", "[ req ]", "[req]", "[ ca ]", "[ca]"} {
+		if strings.Contains(lower, marker) {
+			return true
+		}
+	}
+	return false
 }

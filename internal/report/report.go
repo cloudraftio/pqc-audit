@@ -191,4 +191,12 @@ func severityCounts(s Summary) string {
 	return out
 }
 
+// assetNote adds facts about an asset that change how to read a finding.
+func assetNote(a model.Asset) string {
+	if a.Props["chain_verified"] == "false" {
+		return " (certificate chain did not verify)"
+	}
+	return ""
+}
+
 const disclaimer = "This report covers only what was scanned. An absence of findings is not evidence that a system is ready for post-quantum cryptography."

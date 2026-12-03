@@ -85,8 +85,15 @@ func writeMarkdown(w io.Writer, r Result) error {
 			}
 		}
 		b.WriteString("\n| Asset | Quantum status | Confidence | Where |\n|---|---|---|---|\n")
+		shared := ruleRationale(r, g.RuleID, first.Rationale)
 		for _, f := range g.Findings {
-			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", mdEscape(f.Asset.Name), f.Status, f.Asset.Confidence, mdLocations(f.Asset.Locations))
+			name := f.Asset.Name + assetNote(f.Asset)
+			// Per-asset detail the policy appended to the rule's rationale
+			// (for example "1024-bit key is below the 2048-bit minimum").
+			if extra := strings.TrimSpace(strings.TrimPrefix(f.Rationale, shared)); extra != "" && extra != strings.TrimSpace(f.Rationale) {
+				name += "<br>" + extra
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", mdEscape(name), f.Status, f.Asset.Confidence, mdLocations(f.Asset.Locations))
 		}
 		b.WriteString("\nReferences:\n\n")
 		for _, ref := range first.References {

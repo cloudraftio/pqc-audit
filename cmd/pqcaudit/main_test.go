@@ -138,6 +138,8 @@ func TestUsageErrors(t *testing.T) {
 		{"evaluate", "/nonexistent/cbom.json"},
 		{"policy", "show", "NOPE-1"},
 		{"bogus"},
+		{"scan", "--tls", ""},
+		{"scan", "--tls", ":8443"},
 	}
 	for _, args := range cases {
 		if code, _, _, stderr := runCLI(t, args...); code != exitError || stderr == "" {

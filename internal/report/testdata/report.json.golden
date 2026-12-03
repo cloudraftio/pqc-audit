@@ -66,7 +66,7 @@
       "quantumStatus": "broken",
       "nistStatus": "disallowed",
       "rationale": "This algorithm or key size can be attacked with classical computers today and is disallowed or deprecated by NIST. It should be removed regardless of any post-quantum plan.",
-      "remediation": "Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config, then replace any `ssh-rsa`/`ssh-dss` host and user keys with Ed25519 keys.",
+      "remediation": "Remove the algorithm from `KexAlgorithms`, `Ciphers`, `MACs`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms` in sshd_config. Disabling `ssh-rsa` (RSA with SHA-1) needs no new keys: the same RSA keys keep working with `rsa-sha2-512` and `rsa-sha2-256`. DSA (`ssh-dss`) keys must be replaced, for example with Ed25519.",
       "references": [
         "NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths — https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
         "NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management — https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"

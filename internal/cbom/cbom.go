@@ -360,7 +360,8 @@ func fromForeign(c cdx.Component, idx map[string]cdx.Component) (model.Asset, bo
 			if a.Curve == "" {
 				a.Curve = ap.EllipticCurve
 			}
-			a.KeySize, _ = strconv.Atoi(ap.ParameterSetIdentifier)
+			// parameterSetIdentifier is not read as a key size: other tools
+			// use it for hash sizes, curve sizes and parameter-set names.
 		}
 		if m := sizedName.FindStringSubmatch(c.Name); m != nil {
 			a.Algorithm = strings.ToUpper(m[1])

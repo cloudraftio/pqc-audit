@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"io"
+	"net"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -69,6 +71,9 @@ func newScanCmd(stdout, stderr io.Writer, policyPath *string) *cobra.Command {
 				scanners = append(scanners, source.New(p, excludes))
 			}
 			for _, a := range tlsAddrs {
+				if host, _, _ := net.SplitHostPort(tlsprobe.NormalizeAddr(a)); strings.TrimSpace(a) == "" || host == "" {
+					return &codeError{exitError, fmt.Sprintf("--tls %q: give a host or host:port", a)}
+				}
 				scanners = append(scanners, tlsprobe.New(a))
 			}
 			if k8s {

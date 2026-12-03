@@ -32,9 +32,15 @@ import (
 const sourceName = "k8s"
 
 var (
-	gvrCertificate = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}
-	gvrGateway     = schema.GroupVersionResource{Group: "gateway.networking.k8s.io", Version: "v1", Resource: "gateways"}
-	gvrAPIService  = schema.GroupVersionResource{Group: "apiregistration.k8s.io", Version: "v1", Resource: "apiservices"}
+	gvrCertificate   = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}
+	gvrGateway       = schema.GroupVersionResource{Group: "gateway.networking.k8s.io", Version: "v1", Resource: "gateways"}
+	gvrAPIService    = schema.GroupVersionResource{Group: "apiregistration.k8s.io", Version: "v1", Resource: "apiservices"}
+	gvrIssuer        = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "issuers"}
+	gvrClusterIssuer = schema.GroupVersionResource{Group: "cert-manager.io", Version: "v1", Resource: "clusterissuers"}
+
+	// ClusterIssuerNamespace is where cert-manager looks for ClusterIssuer
+	// secrets (its --cluster-resource-namespace, "cert-manager" by default).
+	ClusterIssuerNamespace = "cert-manager"
 )
 
 // Options selects the cluster to scan.
@@ -187,6 +193,25 @@ func (s *k8sScanner) Scan(ctx context.Context, emit func(model.Asset), gap func(
 		}
 	}
 
+	// Which cert-manager issuers sign with each CA secret?
+	issuedBy := map[string][]string{}
+	if iss, err := s.dyn.Resource(gvrIssuer).Namespace(ns).List(ctx, opts); s.listErr("cert-manager issuers", err, true, gap) == nil && err == nil {
+		for _, it := range iss.Items {
+			if sec, _, _ := unstructured.NestedString(it.Object, "spec", "ca", "secretName"); sec != "" {
+				key := it.GetNamespace() + "/" + sec
+				issuedBy[key] = append(issuedBy[key], "Issuer "+it.GetName())
+			}
+		}
+	}
+	if iss, err := s.dyn.Resource(gvrClusterIssuer).List(ctx, opts); s.listErr("cert-manager clusterissuers", err, true, gap) == nil && err == nil {
+		for _, it := range iss.Items {
+			if sec, _, _ := unstructured.NestedString(it.Object, "spec", "ca", "secretName"); sec != "" {
+				key := ClusterIssuerNamespace + "/" + sec
+				issuedBy[key] = append(issuedBy[key], "ClusterIssuer "+it.GetName())
+			}
+		}
+	}
+
 	secrets, err := s.kube.CoreV1().Secrets(ns).List(ctx, metav1.ListOptions{FieldSelector: "type=" + string(corev1.SecretTypeTLS)})
 	if err := s.listErr("secrets", err, false, gap); err != nil {
 		return err
@@ -196,11 +221,16 @@ func (s *k8sScanner) Scan(ctx context.Context, emit func(model.Asset), gap func(
 			if sec.Type != corev1.SecretTypeTLS {
 				continue
 			}
-			detail := ""
+			var notes []string
 			if h := hosts[sec.Namespace+"/"+sec.Name]; len(h) > 0 {
 				sort.Strings(h)
-				detail = "serves " + strings.Join(dedupe(h), ", ")
+				notes = append(notes, "serves "+strings.Join(dedupe(h), ", "))
 			}
+			if is := issuedBy[sec.Namespace+"/"+sec.Name]; len(is) > 0 {
+				sort.Strings(is)
+				notes = append(notes, "CA for cert-manager "+strings.Join(is, ", "))
+			}
+			detail := strings.Join(notes, "; ")
 			// tls.key is deliberately never read.
 			for _, key := range []string{corev1.TLSCertKey, "ca.crt"} {
 				l := loc("Secret", sec.Namespace, sec.Name, key)

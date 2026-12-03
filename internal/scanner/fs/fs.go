@@ -23,6 +23,7 @@ const (
 	maxFileSize  = 10 << 20 // files larger than this are skipped
 	maxSniffSize = 1 << 20  // files with no telling name are only read up to this size
 	source       = "fs"
+	maxDERSize   = 64 << 10 // larger SEQUENCE-shaped files are not tried as certificates
 )
 
 // SkipDirNames are directory names never descended into.
@@ -209,21 +210,20 @@ func (s *fsScanner) scanFile(path string, emit func(model.Asset), gap func(model
 		head = head[:1024]
 	}
 	binary := bytes.IndexByte(head, 0) >= 0
-	if binary {
-		if ext == ".der" || ext == ".cer" || ext == ".crt" {
-			if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
-				emit(a)
-			}
+	// DER certificates are recognised by content: an ASN.1 SEQUENCE of
+	// plausible size that parses as X.509, whatever the file is called.
+	if !detect.HasPEM(data) && data[0] == 0x30 && len(data) <= maxDERSize {
+		if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
+			emit(a)
+			return
 		}
+	}
+	if binary {
 		return
 	}
 
 	if detect.HasPEM(data) {
 		for _, a := range detect.ParsePEM(data, loc, source, "x509") {
-			emit(a)
-		}
-	} else if ext == ".der" || ext == ".cer" || ext == ".crt" {
-		if a, ok := detect.ParseDERCert(data, loc, source, "x509"); ok {
 			emit(a)
 		}
 	}

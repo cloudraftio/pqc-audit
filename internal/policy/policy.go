@@ -53,6 +53,7 @@ type Match struct {
 	Context        []string            `yaml:"context"`
 	Props          map[string][]string `yaml:"props"`
 	SelfSigned     *bool               `yaml:"self_signed"`
+	IsCA           *bool               `yaml:"is_ca"`
 	CertValidAfter string              `yaml:"cert_valid_after"` // "deprecate" or "disallow"
 	Known          *bool               `yaml:"known"`
 }

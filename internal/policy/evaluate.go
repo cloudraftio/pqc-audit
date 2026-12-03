@@ -62,6 +62,11 @@ func (p *Policy) matches(m Match, a model.Asset, c Classification) bool {
 			return false
 		}
 	}
+	if m.IsCA != nil {
+		if a.Cert == nil || a.Cert.IsCA != *m.IsCA {
+			return false
+		}
+	}
 	if m.CertValidAfter != "" {
 		if a.Cert == nil {
 			return false

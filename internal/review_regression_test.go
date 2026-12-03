@@ -163,6 +163,8 @@ func TestI4_UnauthorizedFailsK8sScan(t *testing.T) {
 		{Group: "cert-manager.io", Version: "v1", Resource: "certificates"}:       "CertificateList",
 		{Group: "gateway.networking.k8s.io", Version: "v1", Resource: "gateways"}: "GatewayList",
 		{Group: "apiregistration.k8s.io", Version: "v1", Resource: "apiservices"}: "APIServiceList",
+		{Group: "cert-manager.io", Version: "v1", Resource: "issuers"}:            "IssuerList",
+		{Group: "cert-manager.io", Version: "v1", Resource: "clusterissuers"}:     "ClusterIssuerList",
 	})
 	_, _, failed := scanner.Run(context.Background(), []scanner.Scanner{k8sscan.NewWithClients(kube, dyn, "", "")})
 	if !failed {
