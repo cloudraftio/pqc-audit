@@ -37,11 +37,21 @@ HIGH     PQC-001  No post-quantum key exchange offered  (1 asset)
 
 ## Install
 
+**Homebrew** (macOS and Linux):
+
+```sh
+brew install cloudraftio/tap/pqcaudit
+```
+
+Upgrade with `brew upgrade pqcaudit`.
+
+**Go:**
+
 ```sh
 go install github.com/cloudraftio/pqc-audit/cmd/pqcaudit@latest
 ```
 
-Or download a release binary, or use the container image `ghcr.io/cloudraftio/pqcaudit`.
+Or download a binary from [Releases](https://github.com/cloudraftio/pqc-audit/releases), or use the container image `ghcr.io/cloudraftio/pqcaudit`.
 
 ## Usage
 
@@ -195,6 +205,13 @@ make lint
 make build   # bin/pqcaudit
 make golden  # regenerate report snapshots after an intended output change
 ```
+
+Releases are cut by pushing a tag (`git tag v0.2.0 && git push origin v0.2.0`).
+The release workflow runs GoReleaser, which publishes the binaries, the
+container images and the Homebrew cask in
+[cloudraftio/homebrew-tap](https://github.com/cloudraftio/homebrew-tap). It needs
+a `HOMEBREW_TAP_TOKEN` repository secret: a fine-grained token with
+read/write access to the contents of that tap repository.
 
 Design notes: `docs/superpowers/specs/2026-12-03-pqc-audit-design.md`.
 

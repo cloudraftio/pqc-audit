@@ -30,3 +30,25 @@ docker_manifests:
     image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-amd64", "ghcr.io/cloudraftio/pqcaudit:{{.Version}}-arm64"]
   - name_template: ghcr.io/cloudraftio/pqcaudit:latest
     image_templates: ["ghcr.io/cloudraftio/pqcaudit:{{.Version}}-amd64", "ghcr.io/cloudraftio/pqcaudit:{{.Version}}-arm64"]
+homebrew_casks:
+  - name: pqcaudit
+    binaries: [pqcaudit]
+    homepage: https://github.com/cloudraftio/pqc-audit
+    description: "Cryptographic SBOM and NIST post-quantum readiness audit for hosts, source, TLS and Kubernetes"
+    license: Apache-2.0
+    commit_author:
+      name: cloudraft-bot
+      email: bot@cloudraft.io
+    commit_msg_template: "pqcaudit {{ .Tag }}"
+    repository:
+      owner: cloudraftio
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    # The release binaries are not signed or notarized; clear the quarantine
+    # flag so macOS Gatekeeper does not block them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/pqcaudit"]
+          end
