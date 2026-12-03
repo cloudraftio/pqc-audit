@@ -205,6 +205,3 @@ Apache-2.0
 ## About
 
 pqcaudit is built and maintained by [CloudRaft](https://www.cloudraft.io).
-HTML and Markdown reports end with a link to CloudRaft and to this repository.
-For help planning or carrying out a post-quantum migration, visit
-[www.cloudraft.io](https://www.cloudraft.io).
