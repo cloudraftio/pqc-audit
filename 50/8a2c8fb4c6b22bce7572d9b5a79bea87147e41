@@ -1,0 +1,24 @@
+README.md
+  s_646dfb857c95cc::t_1dc8758b64427a 40-49,54,209-214
+  s_646dfb857c95cc::t_480c9f42b23ece 215
+.github/workflows/release.yml
+  s_646dfb857c95cc::t_989230e269c5b4 1-34
+.goreleaser.yaml
+  s_646dfb857c95cc::t_989230e269c5b4 33-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "508a2c8fb4c6b22bce7572d9b5a79bea87147e41",
+  "prompts": {},
+  "sessions": {
+    "s_646dfb857c95cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6646770a-9c7d-495f-a4b6-78482f979410",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Anjul Sahu <anjuls@users.noreply.github.com>"
+    }
+  }
+}
